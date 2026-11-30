@@ -4,6 +4,8 @@ import Foundation
 public enum AppSettingsSection: String, CaseIterable, Hashable, Sendable {
     case gateways, you, launch, quickCapture, menuBar, appearance, avatars, colors, conversation, readAloud, dictation, location, webImages,
          sidebar, notifications, keyboardShortcuts, device, storage, spotlight, tips, help
+    /// What Pincer reads from the Apple Health app, and for which Gateways (iPhone and iPad only; App Review 2.5.1).
+    case appleHealth
 }
 
 /// Where Pincer Settings is shown: a tabbed window on the Mac, a list of pages on iPad and iPhone.
@@ -13,7 +15,7 @@ public enum AppSettingsPlatform: Hashable, Sendable, CaseIterable {
 
 /// A tab (macOS) or page (iOS) of Pincer Settings. Both platforms share these, in this order.
 public enum AppSettingsPage: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case general, gateways, appearance, chats, notifications, privacy, shortcuts
+    case general, gateways, appearance, chats, notifications, privacy, appleHealth, shortcuts
 
     public var id: String { self.rawValue }
 
@@ -25,6 +27,7 @@ public enum AppSettingsPage: String, CaseIterable, Identifiable, Hashable, Senda
         case .chats: L("Chats")
         case .notifications: L("Notifications")
         case .privacy: L("Privacy")
+        case .appleHealth: L("Apple Health")
         case .shortcuts: L("Keyboard Shortcuts")
         }
     }
@@ -42,13 +45,20 @@ public enum AppSettingsPage: String, CaseIterable, Identifiable, Hashable, Senda
         case .chats: "bubble.left.and.text.bubble.right"
         case .notifications: "bell.badge"
         case .privacy: "hand.raised"
+        case .appleHealth: "heart"
         case .shortcuts: "keyboard"
         }
     }
 
-    /// The pages on a platform. iPhone has no hardware-keyboard commands to rebind.
+    /// The pages on a platform. iPhone has no hardware-keyboard commands to rebind; the Mac app has no Apple Health.
     public static func pages(on platform: AppSettingsPlatform) -> [Self] {
-        platform == .phone ? Self.allCases.filter { $0 != .shortcuts } : Self.allCases
+        Self.allCases.filter { page in
+            switch page {
+            case .shortcuts: platform != .phone
+            case .appleHealth: platform != .mac
+            default: true
+            }
+        }
     }
 
     /// The page's sections on a platform, in order. Every section a platform has is on exactly one page.
@@ -60,15 +70,18 @@ public enum AppSettingsPage: String, CaseIterable, Identifiable, Hashable, Senda
         case .chats: [.conversation, .readAloud, .dictation]
         case .notifications: [.notifications]
         case .privacy: [.location, .webImages]
+        case .appleHealth: [.appleHealth]
         case .shortcuts: [.keyboardShortcuts]
         }
         return all.filter { Self.sections(on: platform).contains($0) }
     }
 
-    /// Every section that exists on a platform. Launch at login, Quick Capture and the menu bar are Mac only.
+    /// Every section that exists on a platform. Launch at login, Quick Capture and the menu bar are Mac only;
+    /// Apple Health is iPhone and iPad only.
     public static func sections(on platform: AppSettingsPlatform) -> Set<AppSettingsSection> {
         var sections = Set(AppSettingsSection.allCases)
         if platform != .mac { sections.subtract([.launch, .quickCapture, .menuBar]) }
+        if platform == .mac { sections.remove(.appleHealth) }
         if platform == .phone { sections.remove(.keyboardShortcuts) }
         return sections
     }

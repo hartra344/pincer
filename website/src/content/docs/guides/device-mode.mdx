@@ -26,6 +26,15 @@ Pincer then opens a second connection to the gateway in the `node` role. It decl
 
 All of them only read. Apple Health summaries and All Apple Health data are unchecked by default and need extra setup; see [Apple Health summaries](#apple-health-summaries) and [All Apple Health data](#all-apple-health-data). `device.info` reports the model, OS and app version and locale. `device.status` reports battery, thermal and network state, and deliberately not storage or uptime, for privacy.
 
+## Apple Health in Pincer
+
+On iPhone and iPad, Pincer works with the Apple Health app, and says so in two places:
+
+- **Settings → Apple Health** explains what Pincer can read from the Apple Health app and why, lists each gateway with what it may read (**Off**, **Daily summaries**, **All Health data** or both), and opens that gateway's **This Device** page when you tap it. **Open Pincer in Settings** takes you to the Settings app, where Settings → Health → Data Access & Devices → Pincer shows and changes what Pincer can read.
+- On **This Device**, the two Health options sit in their own **Apple Health** section, under the other data.
+
+Pincer only reads Health data. It never writes to Apple Health, never reads clinical records or workout routes, and never reads Health data in the background. Both options are off until you turn them on for a gateway. The Mac app has no Apple Health.
+
 ## What Pincer never declares
 
 Pincer never declares camera, screen recording, shell or `system.run`, notifications (`system.notify`), files, a browser, computer use, installed apps, photos or SMS, and no command that adds or writes anything. Pincer never writes Health data and never reads clinical records, Health documents, medications, vision prescriptions, characteristics or workout routes. Individual Health readings leave the device only through the opt-in `pincer.health.query`. The code refuses to connect if a command outside the table above would be declared.

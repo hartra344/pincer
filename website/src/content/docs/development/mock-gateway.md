@@ -110,7 +110,7 @@ The mock serves `channels.pairing.list`, `channels.pairing.approve` and `channel
 
 ## Health and restart
 
-The mock serves `health`, `status`, `last-heartbeat` and `system-presence` for the [Health page](../../guides/gateway-health/), and its hello snapshot includes presence, health and uptime. Every connected client shows up in presence, next to a `kitchen-pi` node. `health` also reports one failed delivery in the `outbound-prepared-v1` queue that stays failed, so the page shows a Degraded issue you can [dismiss](../../guides/gateway-health/#dismissing-issues).
+The mock serves `health`, `status`, `last-heartbeat` and `system-presence` for the [Gateway Health page](../../guides/gateway-health/), and its hello snapshot includes presence, health and uptime. Every connected client shows up in presence, next to a `kitchen-pi` node. `health` also reports one failed delivery in the `outbound-prepared-v1` queue that stays failed, so the page shows a Degraded issue you can [dismiss](../../guides/gateway-health/#dismissing-issues).
 
 `gateway.restart.request` needs the `operator.admin` scope. It answers `deferred` while a chat run is active, `coalesced` if a restart is already pending, and `scheduled` otherwise. The simulated restart broadcasts `shutdown` with `restartExpectedMs: 1500`, closes every socket with code 1012, refuses connections for 1.5 seconds, then comes back with a fresh uptime. Sessions and config survive.
 

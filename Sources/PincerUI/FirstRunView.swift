@@ -799,7 +799,7 @@ private struct FirstRunVerify: View {
                         InlineMessage(text: FirstRunCopy.healthReported, isError: false)
                         Button(L("Details"), action: self.openHealth)
                             .firstRunLink()
-                            .accessibilityHint(L("Saves this Gateway and opens its Health page."))
+                            .accessibilityHint(L("Saves this Gateway and opens its Gateway Health page."))
                     }
                 }
             }

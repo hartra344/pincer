@@ -57,6 +57,17 @@ struct GatewaySettingsSidebarTests {
         #expect(GatewaySettingsSidebar.group(of: .nodes) == .security)
     }
 
+    /// App Review 2.5.1: the Gateway's own health page is never just "Health", which reads as Apple Health.
+    @Test func gatewayHealthIsNotMistakenForAppleHealth() {
+        let rows = GatewaySettingsSidebar.sections(.all).flatMap(\.rows)
+        #expect(rows.first { $0.destination == .health }?.title == "Gateway Health")
+        #expect(!rows.contains { $0.title == "Health" })
+        let deviceMode = rows.first { $0.destination == .deviceMode }
+        #expect(deviceMode?.subtitle.contains("Apple Health") == DeviceCapability.health.isSupported)
+        let found = SettingsCatalog.destinations(matching: "apple health").map(\.destination)
+        #expect(found == (DeviceCapability.health.isSupported ? [.deviceMode] : []))
+    }
+
     @Test func searchFindsTheNewAndOldNames() {
         #expect(SettingsCatalog.destinations(matching: "message requests").map(\.destination) == [.pairing])
         #expect(SettingsCatalog.destinations(matching: "pairing requests").map(\.destination) == [.pairing])

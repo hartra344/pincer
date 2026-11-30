@@ -26,9 +26,9 @@
 	</array>
 	<!-- The first-run wizard's Nearby list: Gateways advertise over Bonjour (upstream docs/gateway/bonjour.md). -->
 	<!-- iOS only (macOS ignores these): background refresh checks gateways for local notifications. -->
+	<!-- No `audio` mode (App Review 2.5.4): Read Aloud is foreground-only and stops when Pincer goes to the background. -->
 	<key>UIBackgroundModes</key>
 	<array>
-		<string>audio</string>
 		<string>fetch</string>
 		<string>remote-notification</string>
 	</array>

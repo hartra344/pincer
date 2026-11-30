@@ -455,7 +455,7 @@ struct OverviewPage: View {
             Section {
                 LabeledContent(L("Gateway"), value: profile.name)
                 LabeledContent(L("Status")) { ConnectionStateText(state: self.gateway.state) }
-                LabeledContent(L("Health")) {
+                LabeledContent(L("Gateway Health")) {
                     let level = self.gateway.health.level
                     Button { self.navigator.destination = .health } label: {
                         Label(level.label, systemImage: level.symbol)

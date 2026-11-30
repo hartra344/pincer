@@ -122,7 +122,8 @@ public enum GatewaySettingsSidebar {
         switch destination {
         case .connection: (title, subtitle, symbol) = (L("Connection"), L("How this device connects"), "network")
         case .overview: (title, subtitle, symbol) = (L("Overview"), L("Version, status and config file"), "info.circle")
-        case .health: (title, subtitle, symbol) = (L("Health"), L("Status, channels, clients and restart"), "heart.text.square")
+        // "Gateway Health", never bare "Health", so it can't be mistaken for Apple Health (App Review 2.5.1).
+        case .health: (title, subtitle, symbol) = (L("Gateway Health"), L("Status, channels, clients and restart"), "gauge.with.needle")
         case .channelStatus:
             (title, subtitle, symbol) = (L("Channel Status"), L("Is each channel account connected?"), "antenna.radiowaves.left.and.right")
         case .logs: (title, subtitle, symbol) = (L("Gateway Logs"), L("A live tail of the Gateway's log"), "doc.text.magnifyingglass")
@@ -134,7 +135,7 @@ public enum GatewaySettingsSidebar {
         case .devices:
             (title, subtitle, symbol) = (L("Operator Devices"), L("Apps signed in to this Gateway"), "laptopcomputer.and.iphone")
         case .deviceMode:
-            (title, subtitle, symbol) = (L("This Device"), L("Data this device shares with agents"), "iphone.gen3.radiowaves.left.and.right")
+            (title, subtitle, symbol) = (L("This Device"), self.deviceModeSubtitle, "iphone.gen3.radiowaves.left.and.right")
         case .execPolicy:
             (title, subtitle, symbol) = (L("Command Policy"), L("Which commands agents may run"), "lock.shield")
         case .nodes: (title, subtitle, symbol) = (L("Nodes"), L("Machines that run commands for your agents"), "cpu")
@@ -150,6 +151,11 @@ public enum GatewaySettingsSidebar {
             (title, subtitle, symbol) = (page.title, self.pageSubtitle(id), page.symbol)
         }
         return Row(destination: destination, title: title, subtitle: subtitle, symbol: symbol)
+    }
+
+    /// Names Apple Health where this device can share it, so it's findable from the sidebar.
+    static var deviceModeSubtitle: String {
+        DeviceCapability.health.isSupported ? L("Location, Apple Health and more for agents") : L("Data this device shares with agents")
     }
 
     static func pageSubtitle(_ id: String) -> String {

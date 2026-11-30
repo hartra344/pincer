@@ -17,7 +17,7 @@ private final class IdleSpeaker: ReadAloudLocalSpeaking {
     func stop() {}
 }
 
-/// #412: interruptions, unplugged output and lock-screen stop end a read; nothing resumes on its own.
+/// #412: interruptions, unplugged output, remote stop and backgrounding end a read; nothing resumes on its own.
 @Suite("Read Aloud system events")
 @MainActor
 struct ReadAloudSystemEventsTests {
@@ -37,7 +37,7 @@ struct ReadAloudSystemEventsTests {
         return condition()
     }
 
-    @Test(arguments: [ReadAloudSystemEvent.interruptionBegan, .oldDeviceUnavailable, .remoteStop, .backgroundTimeExpired])
+    @Test(arguments: [ReadAloudSystemEvent.interruptionBegan, .oldDeviceUnavailable, .remoteStop, .appEnteredBackground])
     func eventWhileSpeakingGoesIdle(_ event: ReadAloudSystemEvent) async {
         let (controller, player, speaker, gateway) = make()
         controller.toggle(messageId: "m1", text: "Hello there.", gateway: gateway)
@@ -60,7 +60,7 @@ struct ReadAloudSystemEventsTests {
 
     @Test func eventsWhileIdleAreNoOps() {
         let (controller, player, _, _) = make()
-        for event in [ReadAloudSystemEvent.interruptionBegan, .oldDeviceUnavailable, .remoteStop, .backgroundTimeExpired] { controller.handle(event) }
+        for event in [ReadAloudSystemEvent.interruptionBegan, .oldDeviceUnavailable, .remoteStop, .appEnteredBackground] { controller.handle(event) }
         controller.handleAudioInterruptionBegan(); controller.handleRouteOldDeviceUnavailable(); controller.handleRemoteStop()
         #expect(controller.phase == .idle && player.stops == 0)
     }
@@ -74,6 +74,17 @@ struct ReadAloudSystemEventsTests {
         #expect(await waitUntil { controller.phase == .speaking("m2") })
         controller.handleRemoteStop()
         #expect(controller.phase == .idle)
+    }
+
+    /// App Review 2.5.4: Read Aloud is foreground-only, so the app must not declare the `audio` background mode.
+    @Test func infoPlistDeclaresNoBackgroundAudio() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appending(path: "Apps/Shared/Info.plist"))
+        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        #expect(plist["UIBackgroundModes"] as? [String] == ["fetch", "remote-notification"])
+        let integration = try String(contentsOf: root.appending(path: "Sources/PincerKit/ReadAloudNowPlaying.swift"), encoding: .utf8)
+        #expect(!integration.contains("beginBackgroundTask"), "nothing keeps a read alive in the background")
+        #expect(integration.contains("didEnterBackgroundNotification"))
     }
 
     @Test func nowPlayingTitleIsFlattenedAndCappedAt80() {

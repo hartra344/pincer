@@ -79,6 +79,20 @@ struct DeviceModePolicyTests {
         #expect(DeviceModeSettings.load(gatewayId: b, defaults: scratch.defaults) == DeviceModeSettings())
         #expect(scratch.defaults.data(forKey: "pincer.deviceMode.\(a.uuidString)") != nil)
     }
+
+    /// App Review 2.5.1: Settings → Apple Health shows what each Gateway may read; nothing while device mode is off.
+    @Test func appleHealthSharingFollowsDeviceModeAndHealthCapabilities() {
+        #expect(DeviceModeSettings().appleHealthSharing == .off)
+        #expect(DeviceModeSettings(enabled: false, capabilities: [.health, .healthData]).appleHealthSharing == .off)
+        #expect(DeviceModeSettings(enabled: true, capabilities: [.location, .motion]).appleHealthSharing == .off)
+        #expect(DeviceModeSettings(enabled: true, capabilities: [.health]).appleHealthSharing == .summaries)
+        #expect(DeviceModeSettings(enabled: true, capabilities: [.healthData]).appleHealthSharing == .allData)
+        #expect(DeviceModeSettings(enabled: true, capabilities: [.health, .healthData]).appleHealthSharing == .summariesAndAllData)
+        #expect(!AppleHealthSharing.off.isOn && AppleHealthSharing.allData.isOn)
+        let labels = [AppleHealthSharing.off, .summaries, .allData, .summariesAndAllData].map(\.label)
+        #expect(Set(labels).count == 4 && labels.allSatisfy { !$0.isEmpty })
+        #expect(DeviceCapability.allCases.filter(\.isAppleHealth) == [.health, .healthData])
+    }
 }
 
 @Suite("Device mode connect")

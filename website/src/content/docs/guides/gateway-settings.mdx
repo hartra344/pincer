@@ -38,7 +38,7 @@ The sidebar is arranged in labeled groups, and each row has a one-line subtitle.
 | --- | --- | --- |
 | (top) | **Connection** | How this device connects: status, address and access, with **Reconnect** and **Edit Connection…**. Editing the connection is in **Pincer Settings ▸ Gateways**. See [Manage gateways](../manage-gateways/). |
 | **Status** | **Overview** | The gateway's version, config file and health. |
-| | **Health** | Health, channels, connected clients and **Restart Gateway…**. See [Gateway health & restart](../gateway-health/). |
+| | **Gateway Health** | Health, channels, connected clients and **Restart Gateway…**. See [Gateway health & restart](../gateway-health/). |
 | | **Channel Status** | Each channel account's connection, with **Reconnect**, **Start**, **Stop…**, **Log Out…** and QR login. See [Channel Status](../channel-status/). |
 | | **Gateway Logs** | A live tail of the gateway's log, with level filters, search, copy and export. See [Gateway Logs](../gateway-logs/). |
 | **Activity** | **Sessions** | Every session on the gateway: previews, details, run status, bulk archive and delete, branches, rewind and recovery. Only on gateways that offer session management. See [Session manager](../sessions/). |
@@ -81,7 +81,7 @@ For the config draft:
 
 You can keep editing while Save runs. That save acknowledges the values it submitted; changes made afterward remain unsaved, including changes to the same field or a Revert. Raw Config replaces the earlier configuration, while later edits in the form remain in the draft.
 
-If a value is invalid, the gateway sends back the field and the reason. Changes that need a gateway restart say so ("Saved. Restart the Gateway to finish applying it."), and you can restart from the [Health page](../gateway-health/).
+If a value is invalid, the gateway sends back the field and the reason. Changes that need a gateway restart say so ("Saved. Restart the Gateway to finish applying it."), and you can restart from the [Gateway Health page](../gateway-health/).
 
 If someone else changed the config on the gateway in the meantime, Pincer rebases your draft on top and asks about any setting that conflicts.
 

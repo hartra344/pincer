@@ -185,6 +185,8 @@ func runDemoDeviceModeChecks() async {
         try? await Task.sleep(for: .milliseconds(100))
     }
     check(queryActive && queryCommands == wanted, "All Apple Health data declares pincer.health.query (\(queryCommands))")
+    check(gateway.deviceNode.settings.appleHealthSharing == .summariesAndAllData,
+          "Settings → Apple Health lists the demo Gateway with both Health options on (App Review 2.5.1)")
     let hrv = await gateway.demoInvokeNode(
         command: "pincer.health.query", paramsJSON: #"{"mode":"statistics","type":"heartRateVariabilitySDNN","interval":"day"}"#)
     check(hrv?["ok"]?.bool == true && hrv?["payload"]?["type"]?.string == "heartRateVariabilitySDNN"
@@ -202,6 +204,7 @@ func runDemoDeviceModeChecks() async {
     let recovery = await waitFor("recovery chat") { gateway.sessions[DemoGateway.recoveryKey] != nil }
     check(recovery, "the demo seeds the Recovery check-in chat")
     await gateway.deviceNode.update(DeviceModeSettings(enabled: false, capabilities: [.location, .health, .healthData]))
+    check(gateway.deviceNode.settings.appleHealthSharing == .off, "Settings → Apple Health shows Off once device mode is off")
 }
 
 @MainActor

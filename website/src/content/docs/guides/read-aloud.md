@@ -22,9 +22,9 @@ Only one reply speaks at a time. Starting another one stops the first.
 
 ### On iPhone and iPad
 
-Speech keeps going when you switch apps or lock the screen. The Lock Screen and Control Center show what's playing, and you can stop it from there.
+Read Aloud plays while Pincer is open. It stops when you switch to another app or lock the screen, and doesn't pick up again on its own when you come back; tap **Listen** to hear the reply again. While it's speaking, Control Center shows what's playing, and you can stop it from there or with your headphones' controls.
 
-It stops by itself when something else needs the audio: a phone or FaceTime call, an alarm or Siri, or when you unplug your headphones.
+It also stops by itself when something else needs the audio: a phone or FaceTime call, an alarm or Siri, or when you unplug your headphones.
 
 ### What gets read
 
