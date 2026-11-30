@@ -200,7 +200,9 @@ public enum SettingsCatalog {
                                  keywords: ["nodes", "node", "paired nodes", "companion", "rename", "unpair"]),
         SettingsDestinationMatch(destination: .deviceMode, title: "This Device", symbol: "iphone.gen3.radiowaves.left.and.right",
                                  keywords: ["this device", "device mode", "share", "location", "calendar", "contacts",
-                                            "reminders", "motion", "steps", "pedometer", "battery", "node"]),
+                                            "reminders", "motion", "steps", "pedometer", "battery", "node"]
+                                     + (DeviceCapability.health.isSupported
+                                         ? ["apple health", "health", "sleep", "heart rate", "workouts"] : [])),
         SettingsDestinationMatch(destination: .skills, title: "Skills", symbol: "wand.and.stars",
                                  keywords: ["skills", "clawhub", "install skill", "skill", "tools", "api key"]),
         SettingsDestinationMatch(destination: .mcpServers, title: "MCP Servers", symbol: "point.3.connected.trianglepath.dotted",

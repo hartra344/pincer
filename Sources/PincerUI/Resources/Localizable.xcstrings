@@ -1803,6 +1803,16 @@
         }
       }
     },
+    "Add a Gateway to choose whether its agents can ask for Apple Health data.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a Gateway to choose whether its agents can ask for Apple Health data."
+          }
+        }
+      }
+    },
     "Add a server to give your agents more tools.": {
       "localizations": {
         "en": {
@@ -2019,6 +2029,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All Channels"
+          }
+        }
+      }
+    },
+    "All Health data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Health data"
           }
         }
       }
@@ -2289,6 +2309,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Apple Health": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health"
+          }
+        }
+      }
+    },
+    "Apple Health isn't available on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health isn't available on this device."
           }
         }
       }
@@ -5723,6 +5763,26 @@
         }
       }
     },
+    "Daily summaries": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily summaries"
+          }
+        }
+      }
+    },
+    "Daily summaries and all Health data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily summaries and all Health data"
+          }
+        }
+      }
+    },
     "Data this device shares with agents": {
       "localizations": {
         "en": {
@@ -7773,6 +7833,16 @@
         }
       }
     },
+    "Gateway Health": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway Health"
+          }
+        }
+      }
+    },
     "Gateway Logs": {
       "localizations": {
         "en": {
@@ -8239,16 +8309,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heading in the composer"
-          }
-        }
-      }
-    },
-    "Health": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Health"
           }
         }
       }
@@ -9729,6 +9789,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Location sharing is off"
+          }
+        }
+      }
+    },
+    "Location, Apple Health and more for agents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location, Apple Health and more for agents"
           }
         }
       }
@@ -12023,6 +12093,16 @@
         }
       }
     },
+    "Open Pincer in Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Pincer in Settings"
+          }
+        }
+      }
+    },
     "Open Pinned Chat %lld": {
       "localizations": {
         "en": {
@@ -12199,6 +12279,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "OpenClaw is running on this Mac."
+          }
+        }
+      }
+    },
+    "Opens Pincer in the Settings app. To review or remove what Pincer can read from Apple Health, go to Settings → Health → Data Access & Devices → Pincer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Pincer in the Settings app. To review or remove what Pincer can read from Apple Health, go to Settings → Health → Data Access & Devices → Pincer."
+          }
+        }
+      }
+    },
+    "Opens This Device for this Gateway, where Apple Health is turned on or off.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens This Device for this Gateway, where Apple Health is turned on or off."
           }
         }
       }
@@ -12953,6 +13053,16 @@
         }
       }
     },
+    "Pincer only reads Health data. It never writes to Apple Health, never reads clinical records or workout routes, never reads Health data in the background, and never uses it for advertising. Health data goes only to your own Gateway and its AI provider, never to the Pincer developer. Both options are off until you turn them on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincer only reads Health data. It never writes to Apple Health, never reads clinical records or workout routes, never reads Health data in the background, and never uses it for advertising. Health data goes only to your own Gateway and its AI provider, never to the Pincer developer. Both options are off until you turn them on."
+          }
+        }
+      }
+    },
     "Pincer starts a chat called %@ with %@.": {
       "localizations": {
         "en": {
@@ -12989,6 +13099,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pincer will connect to %@"
+          }
+        }
+      }
+    },
+    "Pincer works with the Apple Health app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincer works with the Apple Health app"
+          }
+        }
+      }
+    },
+    "Pincer works with the Apple Health app. It reads Health data only when an agent on this Gateway asks, and never writes to Apple Health. Both are off until you turn them on, and Apple asks for your permission first. Review what Pincer can read in Settings → Health → Data Access & Devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pincer works with the Apple Health app. It reads Health data only when an agent on this Gateway asks, and never writes to Apple Health. Both are off until you turn them on, and Apple asks for your permission first. Review what Pincer can read in Settings → Health → Data Access & Devices."
           }
         }
       }
@@ -15553,12 +15683,12 @@
         }
       }
     },
-    "Saves this Gateway and opens its Health page.": {
+    "Saves this Gateway and opens its Gateway Health page.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saves this Gateway and opens its Health page."
+            "value": "Saves this Gateway and opens its Gateway Health page."
           }
         }
       }
@@ -20263,6 +20393,16 @@
         }
       }
     },
+    "Turn Apple Health on or off for each Gateway in Gateway Settings → This Device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Apple Health on or off for each Gateway in Gateway Settings → This Device."
+          }
+        }
+      }
+    },
     "Turn Off": {
       "localizations": {
         "en": {
@@ -21103,6 +21243,16 @@
         }
       }
     },
+    "What Pincer can read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Pincer can read"
+          }
+        }
+      }
+    },
     "What agents are allowed to use": {
       "localizations": {
         "en": {
@@ -21199,6 +21349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "When this agent delegates work, its helpers appear here."
+          }
+        }
+      }
+    },
+    "When you turn it on for a Gateway, Pincer reads data from the Apple Health app, such as steps, sleep, heart rate and workouts, and sends it to that Gateway when one of its agents asks, so the agent can answer questions about your health and fitness.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you turn it on for a Gateway, Pincer reads data from the Apple Health app, such as steps, sleep, heart rate and workouts, and sends it to that Gateway when one of its agents asks, so the agent can answer questions about your health and fitness."
           }
         }
       }

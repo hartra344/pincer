@@ -58,6 +58,9 @@ developer-provided backend. Use its built-in on-device demo:
    the simulated outcome. These actions do not execute real commands.
 5. Open Settings to inspect appearance, notifications, dictation, Read Aloud,
    privacy and support. Optional OS permissions can be declined.
+6. On iPhone or iPad, open **Settings → Apple Health** to see how Pincer works
+   with the Apple Health app; tap the demo gateway to reach its **This Device**
+   page, where the **Apple Health** section has the two read-only opt-ins.
 
 The demo is embedded in the binary and processes demo chat locally. It uses
 synthetic data and simulated responses. It does not require a network gateway,
@@ -92,9 +95,12 @@ Health (iPhone/iPad) has two separate opt-ins, both off by default: daily totals
 (`health.summary`) and full read-only Health data on request
 (`pincer.health.query`). Each shows its own disclosure naming the Gateway's AI
 provider before Apple's sheet, and Health is read only when the user's Gateway
-asks; no writes, no clinical records. The Mac app has no HealthKit entitlement. Reviewers can try it with the
-built-in demo (Gateway Settings > This Device) without a gateway. Background audio is
-for Read Aloud; background refresh and remote notifications refresh gateway state.
+asks; no writes, no clinical records. The Mac app has no HealthKit entitlement. Apple Health is
+identified in the UI as its own **Settings → Apple Health** page (iPhone/iPad) and as the
+**Apple Health** section of Gateway Settings > This Device. Reviewers can try it with the
+built-in demo without a gateway. Pincer declares no background audio: Read Aloud plays only
+while the app is open and stops when it is backgrounded. Background refresh and remote
+notifications refresh gateway state.
 The Mac app is sandboxed with outgoing network and user-selected file access.
 
 ## Still needed before copying to App Store Connect

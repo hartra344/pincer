@@ -19,6 +19,9 @@ public enum DeviceCapability: String, CaseIterable, Codable, Sendable, Identifia
         #endif
     }
 
+    /// Reads from the Apple Health app; shown in its own Apple Health section.
+    public var isAppleHealth: Bool { self == .health || self == .healthData }
+
     /// Whether the node connect reports an OS permission for it. HealthKit hides read denial, and
     /// upstream's iOS node reports no `health` permission either.
     public var reportsPermission: Bool { self != .health && self != .healthData }
@@ -106,6 +109,35 @@ public struct DeviceModeSettings: Codable, Equatable, Sendable {
 
     public func declaredCommands(supported: (DeviceCapability) -> Bool = { $0.isSupported }) -> [String] {
         self.enabled ? DeviceModePolicy.declaredCommands(for: self.capabilities, supported: supported) : []
+    }
+}
+
+/// What a Gateway may read from the Apple Health app, as Settings → Apple Health lists it (App Review 2.5.1).
+public enum AppleHealthSharing: Equatable, Sendable {
+    case off, summaries, allData, summariesAndAllData
+
+    public var isOn: Bool { self != .off }
+
+    public var label: String {
+        switch self {
+        case .off: L("Off")
+        case .summaries: L("Daily summaries")
+        case .allData: L("All Health data")
+        case .summariesAndAllData: L("Daily summaries and all Health data")
+        }
+    }
+}
+
+extension DeviceModeSettings {
+    /// Off unless device mode is on and an Apple Health capability is checked.
+    public var appleHealthSharing: AppleHealthSharing {
+        guard self.enabled else { return .off }
+        switch (self.capabilities.contains(.health), self.capabilities.contains(.healthData)) {
+        case (false, false): return .off
+        case (true, false): return .summaries
+        case (false, true): return .allData
+        case (true, true): return .summariesAndAllData
+        }
     }
 }
 

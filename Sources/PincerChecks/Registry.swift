@@ -96,6 +96,7 @@ enum Suites {
             Section("Universal purchase identity (#1065)") { runUniversalPurchaseChecks() },
             Section("Development suffix validator") { await runDevSuffixValidatorChecks() },
             Section("Release privacy resources") { await runReleasePrivacyChecks() },
+            Section("App Review 1.4: background audio and Apple Health") { await runAppReviewChecks() },
             Section("Mac bundle location purpose") { await runBundleLocationPurposeChecks() },
             Section("Voice settings value bounds") { runVoiceSettingsValueBoundsChecks() },
             Section("Read Aloud many-chat delivery") { await runReadAloudManyChatsChecks() },

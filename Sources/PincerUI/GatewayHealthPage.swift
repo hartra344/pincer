@@ -27,7 +27,7 @@ struct GatewayHealthPage: View {
             self.restartSection(model)
         }
         .formStyle(.grouped)
-        .navigationTitle(L("Health"))
+        .navigationTitle(L("Gateway Health"))
         .toolbar {
             ToolbarItem {
                 RefreshButton(isDisabled: !connected || model.loadState.isRunning) { await model.load() }

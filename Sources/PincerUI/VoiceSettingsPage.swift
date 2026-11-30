@@ -12,6 +12,7 @@ struct VoiceSettingsPage: View {
     @State private var setup = VoiceSetupController()
     @State private var confirmingAuto = false
     @State private var pendingAuto = TTSAutoMode.off
+    @Environment(\.scenePhase) private var scenePhase
 
     private var model: GatewayVoiceModel { self.gateway.voice }
 
@@ -42,6 +43,8 @@ struct VoiceSettingsPage: View {
         }
         .task(id: connected) { if connected { await model.refresh() } }
         .onDisappear { self.setup.stop() }
+        // No background audio (App Review 2.5.4): end a preview rather than leave it suspended mid-clip.
+        .onChange(of: self.scenePhase) { _, phase in if phase == .background { self.setup.stop() } }
     }
 
     @ViewBuilder private func content(_ model: GatewayVoiceModel, _ status: TTSStatus) -> some View {

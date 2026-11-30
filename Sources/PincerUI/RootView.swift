@@ -663,6 +663,10 @@ struct SettingsForm: View {
             DictationSettingsSection(catalog: self.speechCatalog)
         case .location:
             LocationSettingsSection()
+        case .appleHealth:
+            #if os(iOS)
+            AppleHealthSettingsSection()
+            #endif
         case .launch:
             #if os(macOS)
             LaunchAtLoginSettingsSection()

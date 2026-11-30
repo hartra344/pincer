@@ -105,11 +105,11 @@ public final class ReadAloudController {
         #endif
     }
 
-    /// Ends the read for an interruption, unplugged output, lock-screen stop or expired background time.
+    /// Ends the read for an interruption, unplugged output, a remote stop or the app going to the background.
     /// Never resumes on its own.
     public func handle(_ event: ReadAloudSystemEvent) {
         switch event {
-        case .interruptionBegan, .oldDeviceUnavailable, .remoteStop, .backgroundTimeExpired:
+        case .interruptionBegan, .oldDeviceUnavailable, .remoteStop, .appEnteredBackground:
             if self.isActive { self.stop() }
         }
     }
@@ -412,7 +412,7 @@ final class AVLocalSpeaker: NSObject, ReadAloudLocalSpeaking, AVSpeechSynthesize
     override init() {
         super.init()
         self.synthesizer.delegate = self
-        // Share the app's playback session so speech keeps going with the app in the background.
+        // Share the app's playback session, so interruptions, ducking and route changes apply to the device voice too.
         #if os(iOS)
         self.synthesizer.usesApplicationAudioSession = true
         #endif

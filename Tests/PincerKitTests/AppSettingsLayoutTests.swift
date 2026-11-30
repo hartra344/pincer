@@ -24,7 +24,7 @@ struct AppSettingsLayoutTests {
 
     @Test func platformSpecificSections() {
         let mac = AppSettingsPage.sections(on: .mac)
-        #expect(mac == Set(AppSettingsSection.allCases))
+        #expect(mac == Set(AppSettingsSection.allCases).subtracting([.appleHealth]), "the Mac app has no Apple Health")
         for platform in [AppSettingsPlatform.pad, .phone] {
             let sections = AppSettingsPage.sections(on: platform)
             #expect(sections.isDisjoint(with: [.launch, .quickCapture, .menuBar]), "\(platform) has Mac-only sections")
@@ -36,12 +36,23 @@ struct AppSettingsLayoutTests {
         #expect(AppSettingsPage.pages(on: .mac).contains(.shortcuts))
     }
 
+    /// App Review 2.5.1: Apple Health is its own clearly named Settings page on iPhone and iPad.
+    @Test func appleHealthHasItsOwnPageOnIOS() {
+        for platform in [AppSettingsPlatform.pad, .phone] {
+            #expect(AppSettingsPage.pages(on: platform).contains(.appleHealth))
+            #expect(AppSettingsPage.appleHealth.sections(on: platform) == [.appleHealth])
+        }
+        #expect(!AppSettingsPage.pages(on: .mac).contains(.appleHealth))
+        #expect(AppSettingsPage.appleHealth.title == "Apple Health")
+    }
+
     @Test func pageOrderAndIdentity() {
-        #expect(AppSettingsPage.allCases == [.general, .gateways, .appearance, .chats, .notifications, .privacy, .shortcuts])
-        #expect(AppSettingsPage.pages(on: .mac) == AppSettingsPage.allCases)
-        #expect(AppSettingsPage.pages(on: .phone) == [.general, .gateways, .appearance, .chats, .notifications, .privacy])
+        #expect(AppSettingsPage.allCases == [.general, .gateways, .appearance, .chats, .notifications, .privacy, .appleHealth, .shortcuts])
+        #expect(AppSettingsPage.pages(on: .mac) == AppSettingsPage.allCases.filter { $0 != .appleHealth })
+        #expect(AppSettingsPage.pages(on: .pad) == AppSettingsPage.allCases)
+        #expect(AppSettingsPage.pages(on: .phone) == [.general, .gateways, .appearance, .chats, .notifications, .privacy, .appleHealth])
         #expect(AppSettingsPage.allCases.map(\.rawValue)
-            == ["general", "gateways", "appearance", "chats", "notifications", "privacy", "shortcuts"])
+            == ["general", "gateways", "appearance", "chats", "notifications", "privacy", "appleHealth", "shortcuts"])
         #expect(AppSettingsPage.allCases.allSatisfy { $0.id == $0.rawValue })
         let titles = AppSettingsPage.allCases.map(\.title)
         #expect(titles.allSatisfy { !$0.isEmpty })

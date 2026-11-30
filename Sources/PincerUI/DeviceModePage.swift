@@ -28,9 +28,21 @@ struct DeviceModePage: View {
             }
             if settings.enabled {
                 Section {
-                    ForEach(Self.supported) { cap in self.row(cap, settings: settings) }
+                    ForEach(Self.supported.filter { !$0.isAppleHealth }) { cap in self.row(cap, settings: settings) }
                 } header: {
                     Text("Data to share", bundle: .module)
+                }
+                // Apple Health gets its own clearly named section (App Review 2.5.1). iPhone and iPad only.
+                let health = Self.supported.filter(\.isAppleHealth)
+                if !health.isEmpty {
+                    Section {
+                        ForEach(health) { cap in self.row(cap, settings: settings) }
+                    } header: {
+                        Label { Text("Apple Health", bundle: .module) } icon: { Image(systemName: "heart.fill").foregroundStyle(.pink) }
+                            .accessibilityIdentifier("device-mode-apple-health")
+                    } footer: {
+                        Text(Self.appleHealthFooter)
+                    }
                 }
                 Section {
                     LabeledContent(L("Status")) {
@@ -71,6 +83,11 @@ struct DeviceModePage: View {
         } message: {
             Text(Self.healthDataDisclosureText)
         }
+    }
+
+    /// Under the Apple Health section: what Pincer does with the Apple Health app, in Apple's wording.
+    static var appleHealthFooter: String {
+        L("Pincer works with the Apple Health app. It reads Health data only when an agent on this Gateway asks, and never writes to Apple Health. Both are off until you turn them on, and Apple asks for your permission first. Review what Pincer can read in Settings → Health → Data Access & Devices.")
     }
 
     /// Shown before Apple's Health sheet, matching upstream OpenClaw's disclosure.

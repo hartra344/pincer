@@ -7,15 +7,15 @@ import DocScreenshot from '../../../components/DocScreenshot.astro';
 import mac from '../../../assets/screenshots/gateway-health.png';
 import ios from '../../../assets/screenshots/ios/gateway-health.png';
 
-The **Health** page shows how your gateway is doing and lets you restart it without a terminal.
+The **Gateway Health** page shows how your gateway is doing and lets you restart it without a terminal.
 
 <DocScreenshot src={mac} ios={ios} iosAlt="iPhone Gateway Health scrolled to channel status, connected clients, and Restart Gateway." alt="Gateway Health showing a simulated Telegram connection issue and channel status." caption="The demo deliberately includes a disconnected Telegram channel so you can explore a degraded gateway." />
 
 ## Opening it
 
-Open [Gateway Settings](../gateway-settings/) and choose **Health** in the sidebar. The row gets an attention mark when the gateway is degraded (not counting dismissed issues) or needs a restart.
+Open [Gateway Settings](../gateway-settings/) and choose **Gateway Health** in the sidebar. The row gets an attention mark when the gateway is degraded (not counting dismissed issues) or needs a restart.
 
-When something needs a look, a line at the top of the chat sidebar says so. Click or tap it to open the Health page:
+When something needs a look, a line at the top of the chat sidebar says so. Click or tap it to open the Gateway Health page:
 
 | Line | Meaning |
 | --- | --- |
@@ -24,7 +24,7 @@ When something needs a look, a line at the top of the chat sidebar says so. Clic
 | **Restarting Gateway…**, then **Reconnecting…** | A restart is under way. |
 | **Gateway hasn't come back yet** | A minute after a restart the gateway still isn't answering. Pincer keeps trying; check the gateway host. |
 
-A healthy gateway shows nothing there. In the [demo](../../getting-started/try-the-demo/), the line leaves out the sample Telegram issue until you've opened the Health page.
+A healthy gateway shows nothing there. In the [demo](../../getting-started/try-the-demo/), the line leaves out the sample Telegram issue until you've opened the Gateway Health page.
 
 ## What's on the page
 
@@ -97,7 +97,7 @@ Dismissals are stored in your gateway's user preferences (`pincer.healthDismissa
 
 If the gateway hasn't come back after a minute, Pincer says **Gateway hasn't come back yet** and keeps trying to reconnect. Check the gateway host.
 
-When a setting you saved needs a restart, Gateway Settings says "Saved. Restart the Gateway to finish applying it." and the Health page shows a banner with a **Restart Gateway…** button.
+When a setting you saved needs a restart, Gateway Settings says "Saved. Restart the Gateway to finish applying it." and the Gateway Health page shows a banner with a **Restart Gateway…** button.
 
 ## Current limits
 
