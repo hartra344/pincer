@@ -34,6 +34,26 @@ if let index = CommandLine.arguments.firstIndex(of: "--avatar-snapshots") {
     }
 }
 
+// `--companion-slice <sheet.png> <dir>` (spike) slices a generated companion sheet and renders it.
+if let index = CommandLine.arguments.firstIndex(of: "--companion-slice") {
+    let args = Array(CommandLine.arguments.dropFirst(index + 1))
+    guard args.count >= 2 else {
+        print("usage: --companion-slice <sheet.png> <output-dir>")
+        exit(2)
+    }
+    do {
+        let report = try MainActor.assumeIsolated {
+            try AvatarSnapshots.writeCompanion(sheet: URL(filePath: (args[0] as NSString).expandingTildeInPath),
+                                               to: URL(filePath: (args[1] as NSString).expandingTildeInPath))
+        }
+        print(report, terminator: "")
+        exit(0)
+    } catch {
+        print("Couldn't slice: \(error)")
+        exit(1)
+    }
+}
+
 // `--first-run-screens <dir> [gateway-url]` walks the first-run wizard against a fresh mock Gateway
 // (token dev-token, MOCK_PAIRING=auto), saves a PNG of the window at each step, removes the gateway it
 // added and quits. For reviewing the wizard; see FirstRunTour.

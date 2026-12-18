@@ -185,7 +185,8 @@ struct ChatAgentAvatar: View {
                         ?? AvatarStyle.identitySeed(name: self.agent.name, agentId: self.agent.id),
                     creature: self.gateway.map { $0.avatarCreature(for: self.agent.id)?.rawValue ?? "" }
                         ?? UserDefaults.standard.string(forKey: AvatarSettings.creatureKey(for: self.agent.id)) ?? "",
-                    renderStyle: self.renderStyle),
+                    renderStyle: self.renderStyle)
+                    .with(companionSheet: self.gateway?.companionDigest(for: self.agent.id)),
                 size: self.size, announces: self.announces)
                 .equatable()
         } else {
@@ -289,6 +290,7 @@ enum AvatarSettings {
         return self.style(for: agent, seed: gateway?.avatarSeed(for: agent) ?? AvatarStyle.identitySeed(name: agent.name, agentId: agent.id),
                           creature: creature,
                           renderStyle: defaults.string(forKey: self.renderStyleKey) ?? "")
+            .with(companionSheet: gateway?.companionDigest(for: agent.id))
     }
 }
 

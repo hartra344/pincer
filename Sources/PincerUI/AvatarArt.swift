@@ -135,6 +135,21 @@ enum AvatarArt {
         if style.renderStyle == .plush, pose.tilt != 0 { context.rotate(by: pose.tilt * .pi / 180) }
         if pose.squash != 1 { context.scaleBy(x: pose.squash, y: 1 / pose.squash) }
         context.translateBy(x: -8, y: -15)
+        if let digest = style.companionSheet, let frames = CompanionFrameCache.shared.frames(for: digest),
+           frames.indices.contains(pose.sheetFrame.rawValue)
+        {
+            // A generated companion: its frame for the pose, moved by the same bob, sway, tilt and
+            // squash; the bubble, "z" and sweat still draw on top.
+            context.saveGState()
+            context.interpolationQuality = .high
+            context.translateBy(x: 0, y: 16)
+            context.scaleBy(x: 1, y: -1)
+            context.draw(frames[pose.sheetFrame.rawValue], in: CGRect(x: 0, y: 0, width: 16, height: 16))
+            context.restoreGState()
+            context.restoreGState()
+            Extras.draw(pose, colors: colors, pixel: false, in: context)
+            return
+        }
         switch style.renderStyle {
         case .pixel:
             context.setShouldAntialias(false)

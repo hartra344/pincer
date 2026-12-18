@@ -39,6 +39,7 @@ struct AvatarSettingsSection: View {
                 .pickerStyle(.segmented)
                 ForEach(self.settingRows) { row in
                     AvatarCharacterRow(agent: row.agent, gateways: [row.gateway], gatewayName: row.gateway.profile.name)
+                    CompanionGenerateRow(agent: row.agent, gateway: row.gateway)
                 }
             }
         } header: {
@@ -107,6 +108,7 @@ struct AvatarCharacterRow: View {
         let seed = self.gateways.first?.avatarSeed(for: self.agent)
             ?? AvatarStyle.identitySeed(name: self.agent.name, agentId: self.agent.id)
         return AvatarSettings.style(for: self.agent, seed: seed, creature: self.creature, renderStyle: self.renderStyle)
+            .with(companionSheet: self.gateways.first?.companionDigest(for: self.agent.id))
     }
 
     var body: some View {
