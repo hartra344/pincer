@@ -4,20 +4,44 @@ import ImageIO
 import Testing
 @testable import PincerKit
 
-/// Spike: generated companion sheets (prompt, sync reference, slicing, pose → frame).
+/// Generated companions: prompt, slicing, the compact prefs encoding, pose → frame.
 @Suite("Companion sheets")
 struct CompanionSheetTests {
-    @Test func referenceRoundTripsAndRejectsBadInput() throws {
-        let digest = String(repeating: "ab", count: 32)
-        let ref = try #require(CompanionSheetReference(digest: digest, sessionKey: "agent:main:pincer-companion", artifactId: "artifact_x"))
-        #expect(ref.digest.count == CompanionSheetReference.digestLength)
-        #expect(CompanionSheetReference(encoded: ref.encoded) == ref)
-        #expect(ref.encoded.utf8.count < 100)
-        #expect(CompanionSheetReference(digest: "nothex", sessionKey: "k", artifactId: "a") == nil)
-        #expect(CompanionSheetReference(digest: digest, sessionKey: "a|b", artifactId: "a") == nil)
-        #expect(CompanionSheetReference(digest: digest, sessionKey: "k", artifactId: String(repeating: "x", count: 600)) == nil)
-        #expect(CompanionSheetReference(encoded: "c0|\(digest)|k|a") == nil)
-        #expect(CompanionSheetReference.agentId(fromEntry: CompanionSheetReference.entry(for: "main")) == "main")
+    @Test func codecRoundTripsWithinThePrefsBudget() throws {
+        let sheet = DemoGateway.companionSheetPNG(seed: 9)
+        let packed = try #require(CompanionSheetCodec.encode(sheet: sheet))
+        #expect(packed.encoded.count <= CompanionSheetCodec.maxEncodedBytes)
+        let frames = try #require(CompanionSheetCodec.decode(packed.encoded))
+        #expect(frames.count == 8 && frames[0].width == CompanionSheetCodec.attempts[0].side)
+        // Decoding gives the same pixels the encoder kept (the palette is exact for this art).
+        let original = try #require(Bitmap(packed.frames[2])), decoded = try #require(Bitmap(frames[2]))
+        #expect(original.pixels == decoded.pixels)
+        #expect(CompanionSheetCodec.decode(Data("PCS1garbage".utf8)) == nil)
+        #expect(CompanionSheetCodec.decode(packed.encoded.dropLast(4)) == nil)
+    }
+
+    @Test func quantizerKeepsAtMostTheAskedColours() throws {
+        var pixels: [UInt8] = []
+        for i in 0..<4096 { pixels += [UInt8(i % 256), UInt8((i / 16) % 256), UInt8((i * 7) % 256), 255] }
+        pixels += [10, 10, 10, 0]
+        let (palette, indices) = Quantizer.quantize(pixels, maxColors: 32)
+        #expect(palette.count <= 32 && indices.count == 4097)
+        #expect(indices.last == 0, "a transparent pixel is index 0")
+        #expect(indices.dropLast().allSatisfy { $0 >= 1 && Int($0) <= palette.count })
+    }
+
+    @Test func storeSplitsAndChecksValues() throws {
+        let data = Data((0..<9000).map { UInt8($0 % 251) })
+        let manifest = try #require(CompanionManifest(for: data))
+        let parts = CompanionStore.parts(of: data)
+        #expect(parts.count == manifest.parts && parts.allSatisfy { $0.count <= CompanionStore.partLength })
+        #expect(CompanionStore.join(parts, manifest: manifest) == data)
+        var tampered = parts
+        tampered[0] = String(tampered[0].dropFirst(4)) + "AAAA"
+        #expect(CompanionStore.join(tampered, manifest: manifest) == nil)
+        #expect(CompanionStore.dataKeys(manifest) == (0..<manifest.parts).map { "pincer.companion.\(manifest.digest).\($0)" })
+        #expect(CompanionManifest(for: Data(count: CompanionSheetCodec.maxEncodedBytes * 2)) == nil, "too big to store")
+        #expect(CompanionManifest(encoded: "1:ABCDEF0123456789:2") == nil, "digests are lowercase hex")
     }
 
     @Test func promptKeepsTheLayoutContractAndCleansTheDescription() {
@@ -29,6 +53,7 @@ struct CompanionSheetTests {
         #expect(CompanionSheetPrompt.imagePrompt(description: "  ", renderStyle: .plush).contains("small friendly round creature"))
         let message = CompanionSheetPrompt.chatMessage(description: "owl", renderStyle: .plush)
         #expect(message.contains("image_generate") && message.contains("\"size\" : \"1536x1024\""))
+        #expect(CompanionSheetPrompt.imagePrompt(description: "owl", renderStyle: .pixel).contains("Chibi"))
     }
 
     @Test func posesPickTheirFrame() {

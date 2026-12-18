@@ -34,7 +34,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--avatar-snapshots") {
     }
 }
 
-// `--companion-slice <sheet.png> <dir>` (spike) slices a generated companion sheet and renders it.
+// `--companion-slice <sheet.png> <dir>` slices a generated companion sheet and renders it.
 if let index = CommandLine.arguments.firstIndex(of: "--companion-slice") {
     let args = Array(CommandLine.arguments.dropFirst(index + 1))
     guard args.count >= 2 else {

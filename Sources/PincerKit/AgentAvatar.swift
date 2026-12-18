@@ -217,7 +217,7 @@ public struct AvatarStyle: Hashable, Sendable, Codable {
     public var accessory: AvatarAccessory
     public var palette: AvatarPalette
     public var renderStyle: AvatarRenderStyle
-    /// Digest of a generated companion sheet whose frames are loaded (spike); drawn instead of the creature.
+    /// Digest of a generated companion whose frames are loaded; drawn instead of the creature.
     public var companionSheet: String?
 
     /// An accessory that doesn't suit the creature is dropped.
@@ -329,7 +329,7 @@ public enum AvatarPreferences {
         gatewayId: UUID? = nil)
     {
         for entry in Set(map.keys).union(previous.keys) where map[entry] != previous[entry] {
-            if entry.hasPrefix(self.seedEntryPrefix) || entry.hasPrefix(CompanionSheetReference.entryPrefix) { continue }
+            if entry.hasPrefix(self.seedEntryPrefix) { continue }
             guard entry == self.renderStyleEntry || gatewayId == nil else { continue }
             let key = entry == self.renderStyleEntry ? self.renderStyleKey : self.creatureKey(for: entry)
             if let value = map[entry] {

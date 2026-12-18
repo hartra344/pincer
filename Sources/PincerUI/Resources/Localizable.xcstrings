@@ -2683,6 +2683,16 @@
         }
       }
     },
+    "Asking %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking %@…"
+          }
+        }
+      }
+    },
     "Asks to run commands for agents (node role).": {
       "localizations": {
         "en": {
@@ -2793,12 +2803,12 @@
         }
       }
     },
-    "Auto keeps the character the agent first got from its identity. Style and characters sync to your other devices through the Gateway. Reduce Motion keeps them still.": {
+    "Auto keeps the character the agent first got from its identity. Generate a companion to have the agent draw its own. Style, characters and companions sync to your other devices through the Gateway. Reduce Motion keeps them still.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto keeps the character the agent first got from its identity. Style and characters sync to your other devices through the Gateway. Reduce Motion keeps them still."
+            "value": "Auto keeps the character the agent first got from its identity. Generate a companion to have the agent draw its own. Style, characters and companions sync to your other devices through the Gateway. Reduce Motion keeps them still."
           }
         }
       }
@@ -4323,6 +4333,16 @@
         }
       }
     },
+    "Companion sheets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Companion sheets"
+          }
+        }
+      }
+    },
     "Compare": {
       "localizations": {
         "en": {
@@ -4479,6 +4499,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connect to run commands"
+          }
+        }
+      }
+    },
+    "Connect to the Gateway first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect to the Gateway first."
           }
         }
       }
@@ -6109,6 +6139,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deny"
+          }
+        }
+      }
+    },
+    "Describe it, e.g. a sleepy teal octopus with a tiny scarf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe it, e.g. a sleepy teal octopus with a tiny scarf"
           }
         }
       }
@@ -8083,6 +8123,46 @@
         }
       }
     },
+    "Generate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate"
+          }
+        }
+      }
+    },
+    "Generate a companion for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate a companion for %@"
+          }
+        }
+      }
+    },
+    "Generate a companion…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate a companion…"
+          }
+        }
+      }
+    },
+    "Generate a new companion…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate a new companion…"
+          }
+        }
+      }
+    },
     "Generated Files": {
       "localizations": {
         "en": {
@@ -8669,6 +8749,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Image"
+          }
+        }
+      }
+    },
+    "Image generation failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image generation failed: %@"
           }
         }
       }
@@ -11113,6 +11203,16 @@
         }
       }
     },
+    "No image arrived. Check the agent has an image generation model set up.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No image arrived. Check the agent has an image generation model set up."
+          }
+        }
+      }
+    },
     "No key needed": {
       "localizations": {
         "en": {
@@ -13379,6 +13479,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview %@"
+          }
+        }
+      }
+    },
+    "Preview of the new companion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview of the new companion"
           }
         }
       }
@@ -17323,6 +17433,16 @@
         }
       }
     },
+    "Slicing the sheet…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slicing the sheet…"
+          }
+        }
+      }
+    },
     "Slower": {
       "localizations": {
         "en": {
@@ -18403,6 +18523,16 @@
         }
       }
     },
+    "The Gateway didn't store the companion.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Gateway didn't store the companion."
+          }
+        }
+      }
+    },
     "The Gateway downloads and installs the plugin itself. Only install plugins you trust: they run on your Gateway host.": {
       "localizations": {
         "en": {
@@ -18573,6 +18703,26 @@
         }
       }
     },
+    "The agent didn't generate an image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent didn't generate an image."
+          }
+        }
+      }
+    },
+    "The agent didn't generate an image: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent didn't generate an image: %@"
+          }
+        }
+      }
+    },
     "The agent doesn't react itself. The 👀 acknowledgement still shows if it's set up.": {
       "localizations": {
         "en": {
@@ -18659,6 +18809,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The agent's browser isn't running"
+          }
+        }
+      }
+    },
+    "The agent's run stopped before it made an image.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent's run stopped before it made an image."
           }
         }
       }
@@ -18799,6 +18959,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The folder on the Gateway host with this agent's files."
+          }
+        }
+      }
+    },
+    "The image couldn't be downloaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image couldn't be downloaded."
           }
         }
       }
@@ -18949,6 +19119,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The server is removed when you save your changes."
+          }
+        }
+      }
+    },
+    "The sheet couldn't be sliced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sheet couldn't be sliced."
           }
         }
       }
@@ -19543,6 +19723,16 @@
         }
       }
     },
+    "This companion's image is missing or damaged on the Gateway.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This companion's image is missing or damaged on the Gateway."
+          }
+        }
+      }
+    },
     "This connection can't open portals": {
       "localizations": {
         "en": {
@@ -19939,6 +20129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This sends the portal's access link to your browser. Anyone with the link can use it until the portal closes."
+          }
+        }
+      }
+    },
+    "This sheet is too detailed to sync. Try Regenerate.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This sheet is too detailed to sync. Try Regenerate."
           }
         }
       }
@@ -20913,6 +21113,16 @@
         }
       }
     },
+    "Use built-in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use built-in"
+          }
+        }
+      }
+    },
     "Use letters, numbers, dots, dashes and underscores, starting with a letter or number.": {
       "localizations": {
         "en": {
@@ -21179,6 +21389,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for page…"
+          }
+        }
+      }
+    },
+    "Waiting for the image…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the image…"
           }
         }
       }
@@ -21713,6 +21933,16 @@
         }
       }
     },
+    "Your Gateway preferences are full. Remove a custom companion to make room.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Gateway preferences are full. Remove a custom companion to make room."
+          }
+        }
+      }
+    },
     "Your Messages": {
       "localizations": {
         "en": {
@@ -21729,6 +21959,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your agent didn't answer. You can try again, or skip and chat later."
+          }
+        }
+      }
+    },
+    "Your agent draws it with its image generation tool, in a hidden chat. It can take a minute and uses your image provider. The companion is saved in your Gateway preferences and shows on all your devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your agent draws it with its image generation tool, in a hidden chat. It can take a minute and uses your image provider. The companion is saved in your Gateway preferences and shows on all your devices."
           }
         }
       }
@@ -22370,6 +22610,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "nearly full"
+          }
+        }
+      }
+    },
+    "no details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no details"
           }
         }
       }

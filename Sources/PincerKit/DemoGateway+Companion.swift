@@ -1,16 +1,41 @@
 import CoreGraphics
 import Foundation
 
-// SPIKE: the demo's stand-in for an agent with `image_generate`. A send in a companion chat
+// The demo's stand-in for an agent with `image_generate`. A send in a companion chat
 // (`agent:<id>:pincer-companion`) runs the tool, ends the run, then posts the image in a later
-// completion message, like upstream's background image tasks.
+// completion message, like upstream's background image tasks. A send asking for "no image" answers
+// without the tool, as an agent without an image model would.
 extension DemoGateway {
-    static func isCompanionChat(_ key: String) -> Bool { key.hasSuffix(":pincer-companion") }
+    static func isCompanionChat(_ key: String) -> Bool { CompanionStore.isCompanionChat(key) }
+
+    /// The agent that shows off a generated companion in Try the Demo.
+    static let showcaseCompanionAgent = "kiko"
+
+    /// Kiko's companion, encoded the way Pincer stores one (a moon-yellow critter).
+    static let showcaseCompanion: (manifest: CompanionManifest, parts: [String])? = {
+        guard let packed = CompanionSheetCodec.encode(sheet: DemoGateway.companionSheetPNG(seed: 48)),
+              let manifest = CompanionManifest(for: packed.encoded) else { return nil }
+        return (manifest, CompanionStore.parts(of: packed.encoded))
+    }()
+
+    func seedShowcaseCompanion() {
+        guard !self.showcaseCompanionSeeded else { return }
+        self.showcaseCompanionSeeded = true
+        guard self.prefs[CompanionStore.manifestKey] == nil, let companion = Self.showcaseCompanion else { return }
+        self.prefs[CompanionStore.manifestKey] = [Self.showcaseCompanionAgent: .string(companion.manifest.encoded)]
+        for (i, part) in companion.parts.enumerated() {
+            self.prefs[CompanionStore.dataKey(digest: companion.manifest.digest, part: i)] = .string(part)
+        }
+    }
 
     /// Seconds between the run ending and the completion message, like a provider taking its time.
     static let companionCompletionDelay: Duration = .milliseconds(900)
 
     func simulateCompanion(runId: String, key: String, model: (provider: String, model: String), text: String) async {
+        if text.lowercased().contains("no image") {
+            await self.simulateCompanionWithoutTool(runId: runId, key: key, model: model)
+            return
+        }
         let callId = Self.shortId("call_")
         let args: JSONValue = ["prompt": "…", "size": .string(CompanionSheetLayout.requestedSize), "background": "transparent"]
         self.agentEvent(runId, stream: "tool", ["phase": "start", "name": "image_generate", "toolCallId": .string(callId), "args": args])
@@ -42,6 +67,23 @@ extension DemoGateway {
                                 "alt": "pincer-companion.png", "width": 1536, "height": 1024]
         self.append(key, Self.message("assistant", [Self.text("Here's your companion sheet."), image], model: model))
         self.updateRow(key, reason: "message") { row in row["lastMessagePreview"] = "Here's your companion sheet." }
+    }
+
+    /// An agent without an image model: it answers in text and never calls the tool.
+    func simulateCompanionWithoutTool(runId: String, key: String, model: (provider: String, model: String)) async {
+        guard await self.pause(runId, milliseconds: 200) else { return }
+        let reply = "I don't have an image generation model set up, so I can't draw that."
+        let finalMessage = Self.message("assistant", [Self.text(reply)], runId: runId, model: model)
+        self.append(key, finalMessage)
+        self.chat(runId, ["state": "final", "message": finalMessage])
+        self.agentEvent(runId, stream: "lifecycle", ["phase": "end"])
+        self.runs[runId] = nil
+        self.updateRow(key, reason: "run-finished") { row in
+            row["hasActiveRun"] = false
+            row["activeRunIds"] = []
+            row["status"] = "idle"
+            row["lastMessagePreview"] = .string(reply)
+        }
     }
 
     /// A 1536×1024, 4×2 sheet of one round critter on a flat white background, a frame per state.

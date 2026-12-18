@@ -46,7 +46,7 @@ struct AvatarSettingsSection: View {
             Text("Avatars", bundle: .module)
         } footer: {
             if self.enabled {
-                Text("Auto keeps the character the agent first got from its identity. Style and characters sync to your other devices through the Gateway. Reduce Motion keeps them still.", bundle: .module)
+                Text("Auto keeps the character the agent first got from its identity. Generate a companion to have the agent draw its own. Style, characters and companions sync to your other devices through the Gateway. Reduce Motion keeps them still.", bundle: .module)
             }
         }
     }

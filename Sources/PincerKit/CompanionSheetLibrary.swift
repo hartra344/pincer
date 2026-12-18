@@ -2,14 +2,13 @@ import CoreGraphics
 import Foundation
 import Observation
 
-// SPIKE: where generated companion frames live once sliced. Drawing reads `CompanionFrameCache`
-// (lock-protected, any thread); views observe `CompanionSheetLibrary.ready` to redraw when a sheet
-// finishes loading.
+// Drawing reads `CompanionFrameCache` (lock-protected, any thread); views observe
+// `CompanionSheetLibrary.ready` to redraw when a companion finishes loading.
 
-/// Sliced frames by sheet digest, bounded (LRU). Each companion is 8 × 128² RGBA ≈ 512 KB.
+/// Decoded frames by companion digest, bounded (LRU). Each companion is 8 × 72² RGBA ≈ 166 KB.
 public final class CompanionFrameCache: @unchecked Sendable {
     public static let shared = CompanionFrameCache()
-    public static let maxSheets = 24
+    public static let maxSheets = 32
 
     private let lock = NSLock()
     private var frames: [String: [CGImage]] = [:]
@@ -45,7 +44,8 @@ public final class CompanionFrameCache: @unchecked Sendable {
     }
 }
 
-/// Loads companions from the disk cache or the Gateway and tells views when they're ready.
+/// Makes companions drawable: decoded frames in `CompanionFrameCache`, the encoded companion on
+/// disk (Caches) so later launches don't wait for the Gateway, and `users.prefs` as the source.
 @MainActor
 @Observable
 public final class CompanionSheetLibrary {
@@ -53,7 +53,7 @@ public final class CompanionSheetLibrary {
 
     /// Digests whose frames are in `CompanionFrameCache`.
     public private(set) var ready: Set<String> = []
-    /// Why a reference couldn't be loaded, by digest.
+    /// Why a companion couldn't be loaded, by digest.
     public private(set) var failures: [String: String] = [:]
     @ObservationIgnored private var inFlight: Set<String> = []
     @ObservationIgnored let directory: URL
@@ -63,35 +63,29 @@ public final class CompanionSheetLibrary {
             .appending(path: "PincerCompanions", directoryHint: .isDirectory)
     }
 
-    func fileURL(_ digest: String) -> URL { self.directory.appending(path: "\(digest).png") }
+    func fileURL(_ digest: String) -> URL { self.directory.appending(path: "\(digest).pcs") }
 
-    /// Keeps a sliced sheet: frames to memory now, a strip PNG to disk off-main.
-    public func store(_ sheet: SlicedCompanionSheet, digest: String? = nil) async {
-        let key = String((digest ?? sheet.digest).prefix(CompanionSheetReference.digestLength))
-        CompanionFrameCache.shared.insert(sheet.frames, for: key)
-        self.ready.insert(key)
-        self.failures.removeValue(forKey: key)
-        let url = self.fileURL(key), frames = sheet.frames, directory = self.directory
+    /// Shows frames under `digest` without keeping them on disk, for the generator's preview.
+    public func preview(_ frames: [CGImage], digest: String) {
+        CompanionFrameCache.shared.insert(frames, for: digest)
+    }
+
+    /// Keeps an encoded companion: frames in memory now, the encoding on disk off-main.
+    public func store(_ encoded: Data, frames: [CGImage], digest: String) async {
+        CompanionFrameCache.shared.insert(frames, for: digest)
+        self.ready.insert(digest)
+        self.failures.removeValue(forKey: digest)
+        let url = self.fileURL(digest), directory = self.directory
         await Task.detached(priority: .utility) {
-            guard let data = CompanionSheetSlicer.stripPNG(frames) else { return }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            try? encoded.write(to: url, options: .atomic)
         }.value
     }
 
-    /// Puts a candidate's frames in the drawing cache (not on disk) so the preview can animate it.
-    /// Returns the digest to draw it with.
-    public func preview(_ sheet: SlicedCompanionSheet) -> String? {
-        guard sheet.isUsable else { return nil }
-        let key = String(sheet.digest.prefix(CompanionSheetReference.digestLength))
-        CompanionFrameCache.shared.insert(sheet.frames, for: key)
-        return key
-    }
-
-    /// Makes `reference` ready: from memory, else the disk cache, else by downloading its sheet from
-    /// the Gateway, checking its digest and slicing it. Safe to call repeatedly.
-    public func ensure(_ reference: CompanionSheetReference, gateway: GatewayStore) async {
-        let digest = reference.digest
+    /// Makes `manifest` ready: from memory, else the disk cache, else `users.prefs` (joined, digest
+    /// checked, decoded off-main). Safe to call repeatedly; concurrent calls for one digest share the work.
+    public func ensure(_ manifest: CompanionManifest, gateway: GatewayStore) async {
+        let digest = manifest.digest
         if CompanionFrameCache.shared.frames(for: digest) != nil {
             self.ready.insert(digest)
             return
@@ -100,35 +94,36 @@ public final class CompanionSheetLibrary {
         defer { self.inFlight.remove(digest) }
         let url = self.fileURL(digest)
         let cached = await Task.detached(priority: .utility) { () -> [CGImage]? in
-            (try? Data(contentsOf: url)).flatMap(CompanionSheetSlicer.frames(fromStrip:))
+            guard let data = try? Data(contentsOf: url), CompanionSheetCodec.digest(of: data) == digest else { return nil }
+            return CompanionSheetCodec.decode(data)
         }.value
         if let cached {
             CompanionFrameCache.shared.insert(cached, for: digest)
             self.ready.insert(digest)
+            self.failures.removeValue(forKey: digest)
             return
         }
         guard gateway.state.isConnected else { return }
-        let ref = FileRef(name: "pincer-companion.png", artifactId: reference.artifactId, mimeType: "image/png")
-        guard let data = await gateway.images.data(for: ref, sessionKey: reference.sessionKey) else {
-            self.failures[digest] = "The sheet is no longer on the Gateway."
+        let keys = CompanionStore.dataKeys(manifest)
+        guard let result = try? await gateway.connection.request("users.prefs.get", ["keys": .array(keys.map(JSONValue.string))], timeout: 30),
+              result["status"]?.string == "ok" else { return }
+        let parts = keys.compactMap { result["entries"]?[$0]?.string }
+        let decoded = await Task.detached(priority: .utility) { () -> (Data, [CGImage])? in
+            guard let data = CompanionStore.join(parts, manifest: manifest), let frames = CompanionSheetCodec.decode(data) else { return nil }
+            return (data, frames)
+        }.value
+        guard let (data, frames) = decoded else {
+            self.failures[digest] = L("This companion's image is missing or damaged on the Gateway.")
             return
         }
-        let sliced = await Task.detached(priority: .utility) { CompanionSheetSlicer.slice(data) }.value
-        guard sliced.digest.hasPrefix(digest) else {
-            self.failures[digest] = "The Gateway's image doesn't match the synced companion."
-            return
-        }
-        guard sliced.isUsable else {
-            self.failures[digest] = "The synced sheet can't be sliced."
-            return
-        }
-        await self.store(sliced, digest: digest)
+        await self.store(data, frames: frames, digest: digest)
     }
 
     #if DEBUG
     package func forget(_ digest: String) {
         CompanionFrameCache.shared.remove(digest)
         self.ready.remove(digest)
+        self.failures.removeValue(forKey: digest)
         try? FileManager.default.removeItem(at: self.fileURL(digest))
     }
     #endif

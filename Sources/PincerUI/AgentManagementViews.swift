@@ -327,6 +327,7 @@ struct AgentPage: View {
         if self.avatarsOn {
             Section {
                 AvatarCharacterRow(agent: agent, gateways: [self.gateway], previewSize: 44)
+                CompanionGenerateRow(agent: agent, gateway: self.gateway)
             } header: {
                 Text("Pet", bundle: .module)
             } footer: {

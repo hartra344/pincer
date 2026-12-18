@@ -195,7 +195,7 @@ enum Suites {
             Section("Replies & reactions") { checkReactionsReply() },
             Section("Quoted row preview preparation") { await runQuotePreviewChecks() },
             Section("Agent avatar signals") { runAvatarSignalChecks() },
-            Section("Generated companion sheets (spike)") { runCompanionSheetOfflineChecks() },
+            Section("Generated companions") { runCompanionSheetOfflineChecks() },
             Section("Centered chat identity") { runCenteredChatHeaderChecks() },
             Section("Avatar choices per Gateway") { runGatewayAvatarChoiceChecks() },
             Section("Agent reply targets") { checkReplyTargets() },
@@ -441,7 +441,7 @@ enum Suites {
         Section("Rich rendering (demo)") { await runDemoRichRendering() },
         Section("Agent avatars (demo)") { await runDemoAvatars() },
         Section("Agent avatar seed recovery (demo, #520)") { await runDemoAvatarSeedRecovery() },
-        Section("Generated companion sheets (demo, spike)") { await runDemoCompanionSheetChecks() },
+        Section("Generated companions (demo)") { await runDemoCompanionSheetChecks() },
         Section("Avatar choices per Gateway (demo, #518)") { await runDemoGatewayAvatarChoices() },
         Section("Current shortcut tips (demo)") { await runDemoShortcutTips() },
         Section("First-run wizard (demo)") { await runDemoFirstRun() },
@@ -604,6 +604,7 @@ enum Suites {
         LiveSection("Voice / Read Aloud (live)") { url, token in await runLiveVoice(url: url, token: token) },
         LiveSection("Outbox & retry (live)") { url, token in await runLiveOutbox(url: url, token: token) },
         LiveSection("Background refresh (live)") { url, token in await runBackgroundRefreshLive(url: url, token: token) },
+        LiveSection("Generated companions (live)") { url, token in await runLiveCompanionSync(url: url, token: token) },
         // Last: it pairs a fresh device identity.
         LiveSection("First-run wizard (live)") { url, token in await runLiveFirstRun(url: url, token: token) },
     ]

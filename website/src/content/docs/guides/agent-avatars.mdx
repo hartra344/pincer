@@ -45,7 +45,32 @@ Each pet also gets an accessory (none, a hat, glasses, a flower clip, a bow or a
 
 A temporary failure to load synced settings does not replace an identity already recorded by another device.
 
-To pick a different pet, pick a character for the agent (see below).
+To pick a different pet, pick a character for the agent (see below), or have the agent [draw its own companion](#generated-companions).
+
+## Generated companions
+
+Instead of a built-in creature, an agent can draw its own companion with its image generation tool. Pick **Generate a companion…** under the agent's character, in **Settings → Appearance → Avatars** or on the agent's page in **Gateway Settings → Agents & Models**, and describe it, for example "a sleepy teal octopus with a tiny striped scarf".
+
+Pincer then:
+
+1. Asks the agent, in a hidden chat (`agent:<id>:pincer-companion`), to call OpenClaw's [`image_generate`](https://github.com/openclaw/openclaw/blob/main/docs/tools/image-generation.md) tool once for a sprite sheet: 4 columns by 2 rows, one pose per avatar state, at 1536×1024. The sheet follows your **Style**, pixel art or plush.
+2. Waits for the image. Upstream generates images in the background and sends them in a follow-up message, so this usually takes under a minute. If the agent answers without running the tool (for example, no image model is set up), Pincer shows its reply straight away.
+3. Removes the background, finds the eight poses, scales them to one size on a shared baseline and checks them. A sheet with an empty pose or the wrong layout can't be used; a pose that's cut off, a different size or a different colour from the rest gets a warning.
+4. Shows the new companion acting out every state, next to how it looks at chat and sidebar sizes. Pick **Regenerate** to try again or **Use** to keep it.
+
+The companion keeps the usual motion: it bobs, hops, wobbles and dozes, and the "…" bubble, the "z", the sweat drop, the accent glow and the tool badge still show. It blinks between its open-eyed and blink poses, and its mouth moves while a reply streams.
+
+**Use built-in** next to the agent goes back to its creature. The creature also shows while a companion is loading.
+
+### Where it's stored
+
+A companion is stored in your Gateway preferences, not in the chat it came from. Compacting, resetting or deleting that chat never breaks it. The eight poses are kept as a compact palette image of 72 by 72 pixels each (falling back to fewer colours or smaller poses for very detailed sheets). That takes up to six preference values of 4 KB. Your other devices load it from there once and keep a copy, so it shows instantly after that, even offline. See [Synced preferences](../../reference/synced-preferences/).
+
+The Gateway keeps at most 128 preferences for each user, so a handful of companions fit alongside Pincer's other settings. If they're full, **Use** says so; removing a companion frees its space.
+
+### What it costs
+
+Each **Generate** or **Regenerate** is one image from your agent's image provider, billed by that provider, plus one short agent turn. You need an image generation model set up for the agent, such as an OpenAI key or `agents.defaults.mediaModels.image.primary` (see OpenClaw's [image generation](https://github.com/openclaw/openclaw/blob/main/docs/tools/image-generation.md) docs).
 
 ## What the poses mean
 
@@ -75,7 +100,7 @@ Open **Settings → Appearance**:
 
 The agent's own page in **Gateway Settings → Agents & Models** has a **Pet** section with a larger preview and the same picker (**Auto** plus every creature). It changes the same Gateway-specific choice shown in app Settings and only appears while **Animated avatars** is on.
 
-**Style**, character choices and each agent's remembered identity sync to your other devices through the Gateway, so an agent looks the same on your Mac and iPhone. **Animated avatars** is set separately on each device. See [Synced preferences](../../reference/synced-preferences/).
+**Style**, character choices, generated companions and each agent's remembered identity sync to your other devices through the Gateway, so an agent looks the same on your Mac and iPhone. **Animated avatars** is set separately on each device. See [Synced preferences](../../reference/synced-preferences/).
 
 Whenever the agent isn't idle, a soft ring and glow in your theme's accent color appear behind the pet, and the tool badge uses the same accent. The creature's own colors stay the same in every theme. See [Appearance](../appearance/).
 

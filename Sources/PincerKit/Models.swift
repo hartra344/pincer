@@ -132,6 +132,8 @@ public struct SessionRow: Identifiable, Hashable, Sendable {
     public var isNestedHelper: Bool { self.isSubagent && self.category == nil }
     public var isAutomation: Bool { self.key.contains(":cron:") && !self.isSubagent }
     public var isSlashCommands: Bool { self.key.contains(":slash:") }
+    /// The chat Pincer generates companions in (`CompanionStore.sessionKey`); kept out of the sidebar.
+    public var isCompanionChat: Bool { CompanionStore.isCompanionChat(self.key) }
 
     /// Candidate parents, most specific first. Automation runs aren't listed as sessions,
     /// so their subagents fall back to the automation (`…:cron:<job>:run:<run>` → `…:cron:<job>`).

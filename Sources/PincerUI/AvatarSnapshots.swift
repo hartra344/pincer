@@ -166,10 +166,10 @@ public enum AvatarSnapshots {
         .environment(\.colorScheme, .light)
     }
 
-    /// Spike: slices a generated companion sheet and writes what Pincer would keep and show:
-    /// `frames.png` (the normalized strip), `frame-<n>-<name>.png`, `keyed-preview.png` (frames on
-    /// a checkerboard, to judge keying) and `states.png` (every state through the real avatar
-    /// renderer at 64 and 24pt, light and dark). Returns the slice report.
+    /// Slices a generated companion sheet and writes what Pincer would keep and show: `frames.png`
+    /// (the normalized strip), `frame-<n>-<name>.png`, `keyed-preview.png` (frames on a checkerboard,
+    /// to judge keying), `synced-frames.png` (what syncs through `users.prefs`) and `states.png` (every
+    /// state through the real avatar renderer at 64 and 24pt, light and dark). Returns the report.
     /// `swift run PincerMacDev --companion-slice sheet.png ~/Desktop/companion`.
     @MainActor
     public static func writeCompanion(sheet url: URL, to directory: URL) throws -> String {
@@ -188,7 +188,12 @@ public enum AvatarSnapshots {
             if let png = ImageEncoding.data(frame, type: .png) { try png.write(to: directory.appending(path: "frame-\(i + 1)-\(name).png")) }
         }
         try self.png(self.keyedPreview(sliced.frames), to: directory.appending(path: "keyed-preview.png"))
-        guard sliced.isUsable, let digest = CompanionSheetLibrary.shared.preview(sliced) else { return report }
+        guard sliced.isUsable, let packed = CompanionSheetCodec.encode(sheet: data) else { return report }
+        let digest = CompanionSheetCodec.digest(of: packed.encoded)
+        let manifest = CompanionManifest(for: packed.encoded)
+        report += "  synced: \(packed.encoded.count) bytes, \(manifest?.parts ?? 0) prefs values, \(packed.frames.first?.width ?? 0)px frames\n"
+        if let strip = CompanionSheetSlicer.stripPNG(packed.frames) { try strip.write(to: directory.appending(path: "synced-frames.png")) }
+        CompanionSheetLibrary.shared.preview(packed.frames, digest: digest)
         let style = AvatarStyle(creature: .blob).with(companionSheet: digest)
         let states = self.states
         let view = VStack(spacing: 0) {

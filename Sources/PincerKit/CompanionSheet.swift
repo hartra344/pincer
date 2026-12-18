@@ -1,7 +1,7 @@
 import Foundation
 
-// SPIKE (AI-generated companions): a companion drawn by the agent's own `image_generate` tool as one
-// 4×2 sprite sheet, sliced locally into one frame per avatar state. Built-in critters stay the default.
+// Generated companions: a companion drawn by the agent's own `image_generate` tool as one 4×2 sprite
+// sheet, sliced locally into one frame per avatar state. Built-in critters stay the default.
 
 /// One cell of a generated companion sheet, in sheet order (left to right, top to bottom).
 public enum CompanionFrame: Int, CaseIterable, Sendable, Hashable, Codable {
@@ -11,7 +11,7 @@ public enum CompanionFrame: Int, CaseIterable, Sendable, Hashable, Codable {
     var promptDescription: String {
         switch self {
         case .idle: "idle: standing relaxed, eyes open, neutral friendly face"
-        case .blink: "blink: exactly the same pose as frame 1 but with the eyes closed"
+        case .blink: "blink: exactly the same pose and mouth as frame 1, eyes shut as two flat lines"
         case .thinking: "thinking: looking up, one hand on the chin, curious"
         case .talking: "talking: mouth open mid-word, cheerful"
         case .working: "working: focused, determined look, leaning forward slightly"
@@ -28,7 +28,8 @@ public enum CompanionSheetLayout {
     public static let rows = 2
     /// The size requested from `image_generate` (OpenAI's GPT Image sizes include it); cells come out 384×512.
     public static let requestedSize = "1536x1024"
-    /// Side of each normalized frame Pincer keeps, in pixels. 128 covers a 64pt avatar at 2x.
+    /// Side of each frame the slicer makes by default, in pixels; `CompanionSheetCodec` re-slices
+    /// smaller for storage.
     public static let frameSide = 128
 }
 
@@ -50,8 +51,9 @@ public enum CompanionSheetPrompt {
         Layout: exactly \(CompanionSheetLayout.columns) columns and \(CompanionSheetLayout.rows) rows of equal cells, \
         \(CompanionFrame.allCases.count) frames, read left to right then top to bottom:
         \(frames)
-        Every frame shows the same character with identical proportions, colors, outfit and size. Full body, facing the \
-        viewer, centered in its cell with generous empty padding, feet on the same baseline in every cell.
+        Every frame shows the same character with identical proportions, colors, outfit and size. Chibi proportions: a \
+        big head and a compact body, so it reads in a small circle. Full body, facing the viewer, centered in its cell \
+        with generous empty padding, feet on the same baseline in every cell.
         Style: \(style). A simple, bold silhouette that still reads at 24 pixels.
         Background: transparent. If transparency isn't available, one flat, uniform pure white background everywhere.
         No grid lines, borders, frame numbers, labels, text, speech or thought bubbles, props, scenery or ground shadows.
@@ -66,8 +68,7 @@ public enum CompanionSheetPrompt {
             "background": "transparent",
             "outputFormat": "png",
             "count": 1,
-            "filename": "pincer-companion.png",
-        ]
+                    ]
         let json = ContentBlock.prettyJSON(args) ?? "{}"
         return """
         Pincer companion sheet request. Call the image_generate tool exactly once with these arguments and send me the \
@@ -83,52 +84,6 @@ public enum CompanionSheetPrompt {
         let short = String(flat.prefix(self.maxDescriptionLength))
         return short.isEmpty ? "a small friendly round creature" : short
     }
-}
-
-/// What Pincer syncs for a generated companion: where its sheet lives on the Gateway and a digest of
-/// the sheet's bytes, so another device fetches the same image, verifies it and caches its frames.
-/// Stored in the agent's `users.prefs` avatar map (`pincer.avatars`) under `entry(for:)`.
-public struct CompanionSheetReference: Hashable, Sendable {
-    public static let version = "c1"
-    /// Avatar map entries `sheet@<agentId>` hold a reference. Agent ids can't contain `@`.
-    public static let entryPrefix = "sheet@"
-    /// Upper bound on one encoded reference, so a few agents' references fit the Gateway's 4 KiB value cap.
-    public static let maxEncodedBytes = 512
-    /// Hex characters of SHA-256 kept: enough to tell sheets apart, short enough for the prefs budget.
-    public static let digestLength = 32
-
-    public var digest: String
-    public var sessionKey: String
-    public var artifactId: String
-
-    public init?(digest: String, sessionKey: String, artifactId: String) {
-        let digest = String(digest.lowercased().prefix(Self.digestLength))
-        guard digest.count == Self.digestLength, digest.allSatisfy(\.isHexDigit),
-              !sessionKey.isEmpty, !artifactId.isEmpty,
-              !sessionKey.contains("|"), !artifactId.contains("|") else { return nil }
-        self.digest = digest
-        self.sessionKey = sessionKey
-        self.artifactId = artifactId
-        guard self.encoded.utf8.count <= Self.maxEncodedBytes else { return nil }
-    }
-
-    public init?(encoded: String) {
-        let parts = encoded.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 4, parts[0] == Self.version, encoded.utf8.count <= Self.maxEncodedBytes else { return nil }
-        self.init(digest: parts[1], sessionKey: parts[2], artifactId: parts[3])
-    }
-
-    public var encoded: String { [Self.version, self.digest, self.sessionKey, self.artifactId].joined(separator: "|") }
-
-    public static func entry(for agentId: String) -> String { self.entryPrefix + agentId }
-
-    public static func agentId(fromEntry entry: String) -> String? {
-        entry.hasPrefix(self.entryPrefix) ? String(entry.dropFirst(self.entryPrefix.count)) : nil
-    }
-
-    /// The dedicated chat a companion is generated in: one per agent, so its sheets never land in
-    /// a working chat and their artifact ids stay put.
-    public static func sessionKey(for agentId: String) -> String { "agent:\(agentId):pincer-companion" }
 }
 
 extension CompanionFrame {

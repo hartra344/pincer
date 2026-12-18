@@ -8,6 +8,7 @@ import { simulateQuestion, simulateSecretQuestion } from './questions.mjs';
 import { makeSessionRow } from './seed.mjs';
 import { broadcastSessionChanged, broadcastSessionMessage, markRunEnded, markRunStarted, updateSessionRow } from './session-list.mjs';
 import { largeImageBlocks } from './large-media.mjs';
+import { isCompanionChat, simulateCompanionRun } from './companion.mjs';
 import { DEFAULT_CONTEXT_TOKENS, broadcast, clone, imageBlock, makeMessage, nowMs, sendErr, sendJson, sendRes, shortId, textBlock, thinkingBlock, toolCallBlock } from './util.mjs';
 
 // Like the Gateway's history projection: text fields past the cap end in a sentinel and the
@@ -225,6 +226,7 @@ export async function simulateRun(state, run, params, replyMeta = {}) {
 
     const compact = /^\/compact(?:\s+([\s\S]*))?$/i.exec(String(text ?? '').trim());
     if (compact) return await simulateCompactCommand(state, run, sessionKey, row, compact[1]?.trim() ?? '');
+    if (isCompanionChat(sessionKey)) return await simulateCompanionRun(state, run, sessionKey, row, String(text ?? ''));
 
     if (/\bapprove\b/i.test(String(text ?? ''))) {
       // `approve once-only` leaves allow-always out of allowedDecisions; `approve short-lived` expires in 3 s.

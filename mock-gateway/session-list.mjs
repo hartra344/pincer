@@ -203,9 +203,14 @@ function dispatch(state, conn, msg) {
       break;
     }
     case 'sessions.create': {
-      const agentId = params.agentId ?? 'main';
+      // Like upstream, an explicit `key` names the chat, and an existing one is answered again, not reset.
+      if (typeof params.key === 'string' && state.sessions.has(params.key)) {
+        const existing = state.sessions.get(params.key);
+        return sendRes(conn, id, { key: params.key, sessionId: existing.sessionId, session: clone(existing) });
+      }
+      const agentId = params.agentId ?? /^agent:([^:]+):/.exec(params.key ?? '')?.[1] ?? 'main';
       if (!state.agents.has(agentId)) return sendErr(conn, id, 'INVALID_REQUEST', 'unknown agent');
-      const key = `agent:${agentId}:dashboard:${shortId()}`;
+      const key = typeof params.key === 'string' && params.key ? params.key : `agent:${agentId}:dashboard:${shortId()}`;
       const row = {
         key,
         sessionId: crypto.randomUUID(),

@@ -45,6 +45,7 @@ extension DemoGateway {
         case "sessions.create":
             return self.create(params)
         case "users.prefs.get":
+            self.seedShowcaseCompanion()
             let keys = params["keys"]?.array?.compactMap(\.string) ?? Array(self.prefs.keys)
             if self.failsFirstAvatarPrefsRead && keys.contains(AvatarPreferences.prefKey) {
                 self.failsFirstAvatarPrefsRead = false
@@ -52,6 +53,7 @@ extension DemoGateway {
             }
             return ["status": "ok", "entries": .object(self.prefs.filter { keys.contains($0.key) })]
         case "users.prefs.set":
+            self.seedShowcaseCompanion()
             return try self.setPrefs(params)
         case "message.action":
             return try self.messageAction(params)

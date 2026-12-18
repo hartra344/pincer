@@ -3,7 +3,7 @@ import CryptoKit
 import Foundation
 import ImageIO
 
-// SPIKE: slices a generated 4×2 companion sheet into normalized frames. Pure and `nonisolated`:
+// Slices a generated 4×2 companion sheet into normalized frames. Pure and `nonisolated`:
 // callers run it off the main actor (decoding a 1536×1024 sheet and keying it takes tens of ms).
 
 /// Something wrong with a generated sheet. Blocking issues make it unusable; the rest are shown

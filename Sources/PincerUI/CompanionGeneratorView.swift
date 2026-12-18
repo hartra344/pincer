@@ -1,8 +1,8 @@
 import PincerKit
 import SwiftUI
 
-// SPIKE: Settings → Avatars → Generate companion. Asks the agent's `image_generate` for a 4×2 sheet,
-// previews the sliced frames animated, and on Use syncs a small reference through `users.prefs`.
+/// Settings → Avatars (and the agent's page) → Generate companion. Asks the agent's `image_generate`
+/// for a 4×2 sheet, previews it animated exactly as it will sync, and on Use stores it in `users.prefs`.
 
 /// The per-agent row under the character picker.
 struct CompanionGenerateRow: View {
@@ -12,13 +12,17 @@ struct CompanionGenerateRow: View {
 
     var body: some View {
         HStack {
-            Button(L("Generate companion…")) { self.presenting = true }
-                .disabled(!self.gateway.state.isConnected)
-            if self.gateway.companionSheet(for: self.agent.id) != nil {
+            Button(self.gateway.companion(for: self.agent.id) == nil ? L("Generate a companion…") : L("Generate a new companion…")) {
+                self.presenting = true
+            }
+            .disabled(!self.gateway.state.isConnected)
+            if self.gateway.companion(for: self.agent.id) != nil {
                 Spacer()
-                Button(L("Use built-in"), role: .destructive) { self.gateway.setCompanionSheet(nil, for: self.agent.id) }
+                Button(L("Use built-in"), role: .destructive) { self.gateway.removeCompanion(for: self.agent.id) }
+                    .accessibilityIdentifier("companion-remove-\(self.agent.id)")
             }
         }
+        .buttonStyle(.borderless)
         .accessibilityIdentifier("companion-generate-\(self.agent.id)")
         .sheet(isPresented: self.$presenting) {
             CompanionGeneratorView(agent: self.agent, gateway: self.gateway)
@@ -31,7 +35,7 @@ struct CompanionGeneratorView: View {
     let gateway: GatewayStore
     @State private var generator: CompanionGenerator
     @State private var description = ""
-    @State private var previewDigest: String?
+    @State private var task: Task<Void, Never>?
     @AppStorage(AvatarSettings.renderStyleKey) private var renderStyle = AvatarRenderStyle.pixel.rawValue
     @Environment(\.dismiss) private var dismiss
 
@@ -44,32 +48,38 @@ struct CompanionGeneratorView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             Text("Generate a companion for \(self.agent.name)", bundle: .module).font(.headline)
-            Text("Your agent draws it with its image generation tool, in a separate chat. It can take a minute and uses your image provider.", bundle: .module)
+            Text("Your agent draws it with its image generation tool, in a hidden chat. It can take a minute and uses your image provider. The companion is saved in your Gateway preferences and shows on all your devices.", bundle: .module)
                 .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             TextField(L("Describe it, e.g. a sleepy teal octopus with a tiny scarf"), text: self.$description, axis: .vertical)
                 .lineLimit(2...4)
                 .disabled(self.generator.isBusy)
+                .accessibilityIdentifier("companion-description")
             self.status
-            if let sheet = self.generator.sheet { self.preview(sheet) }
+            if self.generator.phase == .ready, let digest = self.generator.previewDigest { self.preview(digest) }
+            if let error = self.generator.saveError {
+                Label(error, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+            }
             HStack {
-                Button(L("Cancel")) { self.dismiss() }
-                Spacer()
-                Button(self.generator.sheet == nil ? L("Generate") : L("Regenerate")) { self.generate() }
-                    .disabled(self.generator.isBusy)
-                Button(L("Use")) {
-                    Task {
-                        if await self.generator.use() { self.dismiss() }
-                    }
+                Button(L("Cancel")) {
+                    self.task?.cancel()
+                    self.dismiss()
                 }
-                .disabled(self.generator.phase != .ready)
+                Spacer()
+                Button(self.generator.encoded == nil ? L("Generate") : L("Regenerate")) { self.generate() }
+                    .disabled(self.generator.isBusy || self.generator.isSaving)
+                    .accessibilityIdentifier("companion-generate")
+                Button(L("Use")) {
+                    Task { if await self.generator.use() { self.dismiss() } }
+                }
+                .disabled(self.generator.phase != .ready || self.generator.isSaving)
                 .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("companion-use")
             }
         }
         .padding()
         .frame(minWidth: 420)
-        .onChange(of: self.generator.phase) { _, phase in
-            self.previewDigest = phase == .ready ? self.generator.sheet.flatMap(CompanionSheetLibrary.shared.preview) : nil
-        }
+        .onDisappear { self.task?.cancel() }
     }
 
     @ViewBuilder private var status: some View {
@@ -78,46 +88,49 @@ struct CompanionGeneratorView: View {
         case .sending: ProgressView(L("Asking \(self.agent.name)…")).controlSize(.small)
         case .waiting: ProgressView(L("Waiting for the image…")).controlSize(.small)
         case .slicing: ProgressView(L("Slicing the sheet…")).controlSize(.small)
-        case let .failed(message): Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+        case let .failed(message):
+            Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func preview(_ sheet: SlicedCompanionSheet) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            if let digest = self.previewDigest {
-                HStack(spacing: Theme.Spacing.lg) {
-                    TimelineView(.periodic(from: .now, by: 1.6)) { context in
-                        let states = AvatarState.gallery
-                        let state = states[Int(context.date.timeIntervalSinceReferenceDate / 1.6) % states.count]
-                        VStack {
-                            AgentAvatarView(state: state, style: AvatarStyle(creature: .blob).with(companionSheet: digest), size: 64, seed: self.agent.id)
-                            Text(state.accessibilityPhrase).font(.caption2).foregroundStyle(.secondary)
-                        }
+    private func preview(_ digest: String) -> some View {
+        let style = AvatarStyle(creature: .blob).with(companionSheet: digest)
+        return VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            HStack(alignment: .bottom, spacing: Theme.Spacing.lg) {
+                TimelineView(.periodic(from: .now, by: 1.6)) { context in
+                    let states = AvatarState.gallery
+                    let state = states[Int(context.date.timeIntervalSinceReferenceDate / 1.6) % states.count]
+                    VStack {
+                        AgentAvatarView(state: state, style: style, size: 64, seed: self.agent.id)
+                        Text(state.accessibilityPhrase).font(.caption2).foregroundStyle(.secondary)
                     }
-                    AgentAvatarView(state: .idle, style: AvatarStyle(creature: .blob).with(companionSheet: digest), size: 24, seed: self.agent.id)
+                    .frame(width: 120)
                 }
+                AgentAvatarView(state: .idle, style: style, size: 32, seed: self.agent.id)
+                AgentAvatarView(state: .idle, style: style, size: 18, animated: false)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(64)), count: CompanionSheetLayout.columns), spacing: Theme.Spacing.xs) {
-                ForEach(Array(sheet.frames.enumerated()), id: \.offset) { index, frame in
-                    Image(decorative: frame, scale: 2)
-                        .resizable().interpolation(.high).frame(width: 56, height: 56)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L("Preview of the new companion"))
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(48)), count: CompanionSheetLayout.columns), spacing: Theme.Spacing.xs) {
+                ForEach(Array(self.generator.frames.enumerated()), id: \.offset) { index, frame in
+                    Image(decorative: frame, scale: 1.5)
+                        .resizable().interpolation(.high).frame(width: 44, height: 44)
                         .background(RoundedRectangle(cornerRadius: 6).fill(.quaternary))
                         .help(CompanionFrame(rawValue: index).map { "\($0)" } ?? "")
                 }
             }
-            ForEach(Array(sheet.issues.enumerated()), id: \.offset) { _, issue in
+            ForEach(Array((self.generator.sheet?.issues ?? []).enumerated()), id: \.offset) { _, issue in
                 Label(issue.detail, systemImage: issue.blocking ? "xmark.octagon" : "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(issue.blocking ? .red : .orange)
-            }
-            if let elapsed = self.generator.elapsed {
-                Text("Took \(Int(elapsed.rounded())) s; background: \(sheet.background.rawValue).", bundle: .module)
-                    .font(.caption2).foregroundStyle(.secondary)
             }
         }
     }
 
     private func generate() {
         let style = AvatarRenderStyle(rawValue: self.renderStyle) ?? .pixel
-        Task { await self.generator.generate(description: self.description, renderStyle: style) }
+        let description = self.description
+        self.task?.cancel()
+        self.task = Task { await self.generator.generate(description: description, renderStyle: style) }
     }
 }

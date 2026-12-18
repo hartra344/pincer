@@ -104,7 +104,7 @@ public struct BackgroundRefreshFilter: Equatable, Sendable {
 
     public func notifies(_ row: SessionRow) -> Bool {
         guard !row.isNestedHelper, !row.isArchived else { return false }
-        return !((row.isAutomation && !self.showAutomations) || (row.isSlashCommands && !self.showSlashCommands))
+        return !((row.isAutomation && !self.showAutomations) || (row.isSlashCommands && !self.showSlashCommands) || row.isCompanionChat)
     }
 }
 

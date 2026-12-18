@@ -425,6 +425,7 @@ public final class GatewayStore: Identifiable {
         self.reactions = ReactionStore(gatewayId: profile.id.uuidString, defaults: defaults).load()
         self.healthDismissals = defaults.dictionary(forKey: "pincer.healthDismissals.\(profile.id.uuidString)") as? [String: String] ?? [:]
         // Before this Gateway's first sync, start from the choices already made on this device.
+        self.companionChoices = defaults.dictionary(forKey: "pincer.companions.\(profile.id.uuidString)") as? [String: String] ?? [:]
         self.avatarChoices = defaults.dictionary(forKey: "pincer.avatars.\(profile.id.uuidString)") as? [String: String]
             ?? AvatarPreferences.local(in: defaults)
         self.pendingPrefChanges = Self.loadPending([String: [String: String?]].self, Self.pendingPrefsKey(profile.id), defaults) ?? [:]
@@ -627,6 +628,16 @@ public final class GatewayStore: Identifiable {
             guard self.avatarChoices != oldValue else { return }
             self.defaults.set(self.avatarChoices, forKey: "pincer.avatars.\(self.id.uuidString)")
             AvatarPreferences.apply(self.avatarChoices, previous: oldValue, to: self.defaults, gatewayId: self.id)
+        }
+    }
+
+    /// Generated companions by agent id (`CompanionManifest`s), synced through `users.prefs`
+    /// (`pincer.companions`). Loading the frames starts whenever this changes.
+    public internal(set) var companionChoices: [String: String] {
+        didSet {
+            guard self.companionChoices != oldValue else { return }
+            self.defaults.set(self.companionChoices, forKey: "pincer.companions.\(self.id.uuidString)")
+            self.loadCompanions()
         }
     }
 

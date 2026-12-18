@@ -53,6 +53,8 @@ extension GatewayStore {
                       syncedDefaultsKey: "pincer.healthDismissalsSynced.\(self.id.uuidString)"),
             SyncedMap(pref: AvatarPreferences.prefKey, local: \.avatarChoices,
                       syncedDefaultsKey: "pincer.avatarsSynced.\(self.id.uuidString)"),
+            SyncedMap(pref: CompanionStore.manifestKey, local: \.companionChoices,
+                      syncedDefaultsKey: "pincer.companionsSynced.\(self.id.uuidString)"),
         ] + bookmarkShards
     }
 
@@ -163,6 +165,7 @@ extension GatewayStore {
         let prefs = Set([
             Self.serverNamesPref, Self.chatIconsPref, Self.chatColorsPref, Self.chatOrderPref,
             Self.groupIconsPref, Reactions.prefKey, Self.healthDismissalsPref, AvatarPreferences.prefKey,
+            CompanionStore.manifestKey,
         ]).union((0..<Self.bookmarkShardCount).map { Self.bookmarksPref(shard: $0) })
         let maps = self.syncedMaps.filter { prefs.contains($0.pref) }
         // A slow link can time out the first read (or its first-sync write); unsynced maps don't push,
@@ -185,6 +188,7 @@ extension GatewayStore {
         for (entry, value) in queued { self.setAvatarChoice(value, for: entry) }
         guard self.isCurrent(epoch) else { return }
         self.finishBootstrapPrefsPull(epoch: epoch, readSucceeded: readSucceeded)
+        self.loadCompanions()
     }
 
     func pull(_ map: SyncedMap) async {
@@ -810,41 +814,14 @@ extension GatewayStore {
     func clearAvatarChoices(for agentId: String) {
         self.queuedAvatarChoices.removeValue(forKey: agentId)
         var removed: [String: String?] = [:]
-        for entry in [AvatarPreferences.seedEntry(for: agentId), agentId, CompanionSheetReference.entry(for: agentId)]
-            where self.avatarChoices[entry] != nil {
+        self.removeCompanion(for: agentId)
+        for entry in [AvatarPreferences.seedEntry(for: agentId), agentId] where self.avatarChoices[entry] != nil {
             self.avatarChoices[entry] = nil
             removed[entry] = .some(nil)
         }
         guard !removed.isEmpty else { return }
         let map = self.syncedMap(AvatarPreferences.prefKey)
         Task { await self.push(map, removed) }
-    }
-
-    // MARK: Generated companions (spike)
-
-    /// Sets (or with `nil`, removes) an agent's generated companion on every device. Only the small
-    /// reference syncs; each device fetches and caches the sheet itself.
-    public func setCompanionSheet(_ reference: CompanionSheetReference?, for agentId: String) {
-        self.setAvatarChoice(reference?.encoded, for: CompanionSheetReference.entry(for: agentId))
-    }
-
-    /// The agent's synced generated companion, if it has one.
-    public func companionSheet(for agentId: String) -> CompanionSheetReference? {
-        let entry = CompanionSheetReference.entry(for: agentId)
-        let value = self.queuedAvatarChoices[entry] ?? self.avatarChoices[entry]
-        return value.flatMap(CompanionSheetReference.init(encoded:))
-    }
-
-    /// The digest to draw for the agent's generated companion once its frames are loaded; nil (the
-    /// built-in creature) until then. Asks the library to load it, after this render.
-    public func companionDigest(for agentId: String) -> String? {
-        guard let reference = self.companionSheet(for: agentId) else { return nil }
-        let library = CompanionSheetLibrary.shared
-        if library.ready.contains(reference.digest) { return reference.digest }
-        if library.failures[reference.digest] == nil {
-            Task { await library.ensure(reference, gateway: self) }
-        }
-        return nil
     }
 
     private func setAvatarChoice(_ value: String?, for entry: String) {
