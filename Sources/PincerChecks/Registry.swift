@@ -123,6 +123,7 @@ enum Suites {
             Section("Composer Markdown nits") { runComposerMarkdownNitsChecks() },
             Section("Memory bounds") { await runMemoryBoundsChecks() },
             Section("Media directives") { await runMediaDirectiveChecks() },
+            Section("Content credentials images") { await runContentCredentialsImageChecks() },
             Section("Transcript") { await runTranscriptChecks() },
             Section("Grouped message keyboard selection") { runGroupedMessageKeyboardChecks() },
             Section("Streaming clock adjustment") { runStreamingClockChecks() },

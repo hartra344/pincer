@@ -186,6 +186,47 @@ extension DemoGateway {
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.25))
         context.fill(CGRect(x: 40, y: 38, width: width - 80, height: 2))
         guard let image = context.makeImage(), let data = ImageEncoding.data(image, type: .png) else { return Data() }
-        return data
+        return Self.withContentCredentials(data)
+    }
+
+    /// Adds a C2PA-style `caBX` chunk right after `IHDR`, the way AI image generators (OpenAI's gpt-image)
+    /// stamp their PNGs: the manifest's `c2pa.icon` is an SVG logo a few hundred bytes into the file,
+    /// so the demo exercises a raster image that also contains `<svg`.
+    static func withContentCredentials(_ png: Data) -> Data {
+        let signature = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        let ihdrEnd = 8 + 4 + 4 + 13 + 4
+        guard png.count > ihdrEnd, png.prefix(8) == signature, png[png.startIndex + 12..<png.startIndex + 16] == Data("IHDR".utf8)
+        else { return png }
+        let svg = ##"<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="28" fill="#1A1C26"/></svg>"##
+        var payload = Data("jumb".utf8)
+        payload.append(contentsOf: [0, 0, 0, 0x3B])
+        payload.append(Data("jumdc2pa.icon".utf8))
+        payload.append(contentsOf: [0, 0, 0, 0, 0x17])
+        payload.append(Data("bfdb".utf8))
+        payload.append(0)
+        payload.append(Data("image/svg+xml".utf8))
+        payload.append(contentsOf: [0, 0, 0, 0, 0x09])
+        payload.append(Data("bidb\(svg)".utf8))
+        let type = Data("caBX".utf8)
+        var chunk = Data()
+        let length = UInt32(payload.count).bigEndian
+        withUnsafeBytes(of: length) { chunk.append(contentsOf: $0) }
+        chunk.append(type)
+        chunk.append(payload)
+        let crc = Self.crc32(type + payload).bigEndian
+        withUnsafeBytes(of: crc) { chunk.append(contentsOf: $0) }
+        var out = Data(png.prefix(ihdrEnd))
+        out.append(chunk)
+        out.append(png.dropFirst(ihdrEnd))
+        return out
+    }
+
+    private static func crc32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFF_FFFF
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 { crc = crc & 1 == 1 ? 0xEDB8_8320 ^ (crc >> 1) : crc >> 1 }
+        }
+        return crc ^ 0xFFFF_FFFF
     }
 }

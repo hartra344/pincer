@@ -36,3 +36,18 @@ export function encodePng(width, height, colorType, raw, deflateOptions) {
     pngChunk('IEND', Buffer.alloc(0)),
   ]);
 }
+
+/**
+ * Adds a C2PA-style `caBX` chunk right after IHDR, as AI image generators (OpenAI's gpt-image) stamp their PNGs:
+ * the manifest's `c2pa.icon` is an SVG logo a few hundred bytes in, so the file contains `<svg` but is a PNG.
+ */
+export function withContentCredentials(png) {
+  const ihdrEnd = 8 + 4 + 4 + 13 + 4;
+  const svg = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="28" fill="#1A1C26"/></svg>';
+  const payload = Buffer.concat([
+    Buffer.from('jumb', 'ascii'), Buffer.from([0, 0, 0, 0x3b]), Buffer.from('jumdc2pa.icon', 'ascii'),
+    Buffer.from([0, 0, 0, 0, 0x17]), Buffer.from('bfdb\0image/svg+xml', 'ascii'),
+    Buffer.from([0, 0, 0, 0, 0x09]), Buffer.from(`bidb${svg}`, 'utf8'),
+  ]);
+  return Buffer.concat([png.subarray(0, ihdrEnd), pngChunk('caBX', payload), png.subarray(ihdrEnd)]);
+}
