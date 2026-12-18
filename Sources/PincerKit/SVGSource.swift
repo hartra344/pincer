@@ -22,10 +22,14 @@ public enum SVGSource {
         return trimmed
     }
 
+    /// SVG is text, so binary bytes before the `<svg` tag mean a raster image that merely carries an SVG in
+    /// its metadata: OpenAI's gpt-image PNGs embed a C2PA manifest whose `c2pa.icon` is an SVG logo a few
+    /// hundred bytes in. Treating those as SVG sent them to iOS's web rasterizer, which drew a broken image.
     public static func isSVG(_ data: Data) -> Bool {
         let head = String(decoding: data.prefix(2048), as: UTF8.self).lowercased()
         guard let tag = head.range(of: "<svg") else { return false }
-        return !head[..<tag.lowerBound].contains("<html")
+        let prefix = head[..<tag.lowerBound]
+        return !prefix.contains("<html") && !prefix.contains("\u{FFFD}") && !prefix.contains("\0")
     }
 
     /// Scales the SVG's own size to fill `bounds`, keeping its aspect ratio.

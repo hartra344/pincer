@@ -58,6 +58,8 @@ export async function run(ctx) {
   const artifact = await client.send('artifacts.download', { sessionKey: 'agent:main:main', artifactId: 'art-chart-1' });
   const png = Buffer.from(artifact.data, 'base64');
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(png.subarray(37, 41).toString('ascii'), 'caBX', 'chart carries a gpt-image-style C2PA chunk after IHDR');
+  assert.ok(png.subarray(0, 2048).includes('<svg'), 'its SVG icon sits where a naive SVG sniff would find it');
 
   await client.send('sessions.messages.subscribe', { key: 'agent:main:main' });
   let deltaCount = 0;

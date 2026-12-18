@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { encodePng } from './png.mjs';
+import { encodePng, withContentCredentials } from './png.mjs';
 import { createApprovalHistoryState } from './approvals.mjs';
 import { createAgentWorkspaces } from './agents.mjs';
 import { createConfigState } from './config.mjs';
@@ -89,7 +89,7 @@ export function createSeedState() {
   const sessions = new Map();
   const transcripts = new Map();
   const artifacts = new Map([
-    ['art-chart-1', { artifactId: 'art-chart-1', mimeType: 'image/png', data: makePng() }],
+    ['art-chart-1', { artifactId: 'art-chart-1', mimeType: 'image/png', data: withContentCredentials(makePng()) }],
   ]);
 
   function row(key, props) {
