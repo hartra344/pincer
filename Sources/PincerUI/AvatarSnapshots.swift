@@ -127,14 +127,8 @@ public enum AvatarSnapshots {
                             .frame(width: 90, alignment: .leading)
                             .padding(.leading, Theme.Spacing.md)
                         ForEach(Array(self.states.enumerated()), id: \.offset) { _, state in
-                            let style = AvatarStyle(creature: creature, palette: self.palette(for: creature), renderStyle: renderStyle)
-                            VStack(spacing: Theme.Spacing.xxs) {
-                                AgentAvatarView(state: state, style: style, size: 64, animated: false)
-                                AgentAvatarView(state: state, style: style, size: 24, animated: false)
-                                Text(self.name(state)).font(.system(size: 9)).foregroundStyle(.gray)
-                            }
-                            .frame(width: 84)
-                            .padding(.vertical, Theme.Spacing.sm)
+                            self.stateColumn(state, AvatarStyle(creature: creature, palette: self.palette(for: creature),
+                                                                renderStyle: renderStyle))
                         }
                     }
                     .background(dark ? Color(white: 0.12) : Color.white)
@@ -142,6 +136,18 @@ public enum AvatarSnapshots {
                 }
             }
         }
+    }
+
+    /// One state at 64 and 24pt over its name, for the contact sheets.
+    @MainActor
+    static func stateColumn(_ state: AvatarState, _ style: AvatarStyle) -> some View {
+        VStack(spacing: Theme.Spacing.xxs) {
+            AgentAvatarView(state: state, style: style, size: 64, animated: false)
+            AgentAvatarView(state: state, style: style, size: 24, animated: false)
+            Text(self.name(state)).font(.system(size: 9)).foregroundStyle(.gray)
+        }
+        .frame(width: 84)
+        .padding(.vertical, Theme.Spacing.sm)
     }
 
     @MainActor
@@ -200,13 +206,7 @@ public enum AvatarSnapshots {
             ForEach([false, true], id: \.self) { dark in
                 HStack(spacing: 0) {
                     ForEach(Array(states.enumerated()), id: \.offset) { _, state in
-                        VStack(spacing: Theme.Spacing.xxs) {
-                            AgentAvatarView(state: state, style: style, size: 64, animated: false)
-                            AgentAvatarView(state: state, style: style, size: 24, animated: false)
-                            Text(self.name(state)).font(.system(size: 9)).foregroundStyle(.gray)
-                        }
-                        .frame(width: 84)
-                        .padding(.vertical, Theme.Spacing.sm)
+                        self.stateColumn(state, style)
                     }
                 }
                 .background(dark ? Color(white: 0.12) : Color.white)

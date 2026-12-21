@@ -4,7 +4,7 @@
 // A message containing "no image" answers in text without the tool, like an agent with no image model.
 import { encodePng } from './png.mjs';
 import { addSessionArtifact } from './sessions-files.mjs';
-import { broadcastSessionChanged, broadcastSessionMessage, markRunEnded, updateSessionRow } from './session-list.mjs';
+import { broadcastSessionChanged, broadcastSessionMessage, finishRunRow, updateSessionRow } from './session-list.mjs';
 import { broadcast, imageBlock, makeMessage, nowMs, shortId, textBlock, toolCallBlock } from './util.mjs';
 
 export function isCompanionChat(key) {
@@ -14,14 +14,7 @@ export function isCompanionChat(key) {
 function endRun(state, run, row, sessionKey, finalMessage) {
   broadcast(state, 'chat', { runId: run.runId, sessionKey, seq: ++run.seq, state: 'final', message: finalMessage });
   broadcast(state, 'agent', { runId: run.runId, sessionKey, seq: ++run.seq, stream: 'lifecycle', data: { phase: 'end' } });
-  row.hasActiveRun = false;
-  row.activeRunIds = row.activeRunIds.filter((id) => id !== run.runId);
-  row.status = 'idle';
-  markRunEnded(row);
-  updateSessionRow(row, { lastActivityAt: nowMs() });
-  broadcastSessionChanged(state, sessionKey, 'run-finished', row);
-  run.finished = true;
-  state.activeRuns.delete(run.runId);
+  finishRunRow(state, run, row, sessionKey);
 }
 
 export async function simulateCompanionRun(state, run, sessionKey, row, text) {

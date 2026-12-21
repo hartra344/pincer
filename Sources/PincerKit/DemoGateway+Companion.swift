@@ -46,18 +46,7 @@ extension DemoGateway {
         self.append(key, Self.message("assistant", [Self.toolCall(callId, "image_generate", args)], runId: runId, model: model))
         self.append(key, Self.message("toolResult", [Self.text(started)], runId: runId,
                                       extra: ["toolCallId": .string(callId), "toolName": "image_generate", "isError": false]))
-        let reply = "Generating your companion sheet now."
-        let finalMessage = Self.message("assistant", [Self.text(reply)], runId: runId, model: model)
-        self.append(key, finalMessage)
-        self.chat(runId, ["state": "final", "message": finalMessage])
-        self.agentEvent(runId, stream: "lifecycle", ["phase": "end"])
-        self.runs[runId] = nil
-        self.updateRow(key, reason: "run-finished") { row in
-            row["hasActiveRun"] = false
-            row["activeRunIds"] = []
-            row["status"] = "idle"
-            row["lastMessagePreview"] = .string(reply)
-        }
+        self.finishCompanionRun(runId: runId, key: key, model: model, reply: "Generating your companion sheet now.")
         // Each request draws a different character, so Regenerate gives something new.
         let seed = AvatarStyle.fnv1a(text + runId)
         try? await Task.sleep(for: Self.companionCompletionDelay)
@@ -72,7 +61,12 @@ extension DemoGateway {
     /// An agent without an image model: it answers in text and never calls the tool.
     func simulateCompanionWithoutTool(runId: String, key: String, model: (provider: String, model: String)) async {
         guard await self.pause(runId, milliseconds: 200) else { return }
-        let reply = "I don't have an image generation model set up, so I can't draw that."
+        self.finishCompanionRun(runId: runId, key: key, model: model,
+                                reply: "I don't have an image generation model set up, so I can't draw that.")
+    }
+
+    /// Ends a companion-chat run with `reply` as its final message.
+    private func finishCompanionRun(runId: String, key: String, model: (provider: String, model: String), reply: String) {
         let finalMessage = Self.message("assistant", [Self.text(reply)], runId: runId, model: model)
         self.append(key, finalMessage)
         self.chat(runId, ["state": "final", "message": finalMessage])

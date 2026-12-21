@@ -28,6 +28,18 @@ export function markRunEnded(row) {
   if (row.startedAt !== undefined) row.runtimeMs = Math.max(0, row.endedAt - row.startedAt);
 }
 
+/** Ends `run` on its row (idle, no active run), tells clients, and forgets it. */
+export function finishRunRow(state, run, row, sessionKey, reason = 'run-finished') {
+  row.hasActiveRun = false;
+  row.activeRunIds = row.activeRunIds.filter((id) => id !== run.runId);
+  row.status = 'idle';
+  markRunEnded(row);
+  updateSessionRow(row, { lastActivityAt: nowMs() });
+  broadcastSessionChanged(state, sessionKey, reason, row);
+  run.finished = true;
+  state.activeRuns.delete(run.runId);
+}
+
 export function updateSessionRow(row, patch = {}) {
   Object.assign(row, patch, { updatedAt: nowMs() });
   return row;

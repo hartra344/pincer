@@ -220,6 +220,17 @@ struct Bitmap {
 
     func alpha(_ x: Int, _ y: Int) -> UInt8 { self.pixels[(y * self.width + x) * 4 + 3] }
 
+    /// The in-bounds 4-neighbours of (x, y), as pixel indices.
+    func neighbors(_ x: Int, _ y: Int) -> [Int] {
+        var out: [Int] = []
+        out.reserveCapacity(4)
+        if x > 0 { out.append(y * self.width + x - 1) }
+        if x + 1 < self.width { out.append(y * self.width + x + 1) }
+        if y > 0 { out.append((y - 1) * self.width + x) }
+        if y + 1 < self.height { out.append((y + 1) * self.width + x) }
+        return out
+    }
+
     func rgb(_ x: Int, _ y: Int) -> (Double, Double, Double) {
         let i = (y * self.width + x) * 4
         return (Double(self.pixels[i]), Double(self.pixels[i + 1]), Double(self.pixels[i + 2]))
@@ -281,11 +292,9 @@ struct Bitmap {
         }
         while let i = stack.popLast() {
             self.pixels[i * 4 + 3] = 0
-            let x = i % self.width, y = i / self.width
-            for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
-                where nx >= 0 && ny >= 0 && nx < self.width && ny < self.height {
-                let n = ny * self.width + nx
-                if !visited[n], isKey(nx, ny) { visited[n] = true; stack.append(n) }
+            for n in self.neighbors(i % self.width, i / self.width) where !visited[n] && isKey(n % self.width, n / self.width) {
+                visited[n] = true
+                stack.append(n)
             }
         }
         // Soften the fringe: edge pixels that are a blend of background and character fade out
@@ -293,13 +302,12 @@ struct Bitmap {
         var fringe: [(Int, UInt8)] = []
         for y in 0..<self.height {
             for x in 0..<self.width where self.pixels[(y * self.width + x) * 4 + 3] > 0 {
-                let touchesKeyed = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)].contains { nx, ny in
-                    nx >= 0 && ny >= 0 && nx < self.width && ny < self.height && visited[ny * self.width + nx]
-                }
-                guard touchesKeyed else { continue }
+                guard self.neighbors(x, y).contains(where: { visited[$0] }) else { continue }
                 let c = self.rgb(x, y)
-                let d = keys.map { Self.distance(c, $0) }.min() ?? 255
-                if d < tolerance * 3 { fringe.append((y * self.width + x, UInt8(max(0, min(255, (d - tolerance) / (2 * tolerance) * 255))))) }
+                let d: Double = keys.map { Self.distance(c, $0) }.min() ?? 255
+                guard d < tolerance * 3 else { continue }
+                let alpha: Double = max(0, min(255, (d - tolerance) / (2 * tolerance) * 255))
+                fringe.append((y * self.width + x, UInt8(alpha)))
             }
         }
         for (i, alpha) in fringe { self.pixels[i * 4 + 3] = min(self.pixels[i * 4 + 3], alpha) }
