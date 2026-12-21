@@ -20,6 +20,27 @@ struct CompanionSheetTests {
         #expect(CompanionSheetCodec.decode(packed.encoded.dropLast(4)) == nil)
     }
 
+    /// The demo seeds Kiko's companion on its actor during the first preferences read, so it must be
+    /// cheap: drawn at the stored size, never sliced from a full sheet.
+    @Test func demoShowcaseCompanionIsCheapAndValid() throws {
+        let clock = ContinuousClock()
+        var frames: [CGImage] = []
+        var encoded: Data?
+        let elapsed = clock.measure {
+            frames = DemoGateway.companionFrames(seed: 48, side: 72)
+            encoded = CompanionSheetCodec.encode(frames, maxColors: 128)
+        }
+        #expect(frames.count == 8 && frames.allSatisfy { $0.width == 72 })
+        let data = try #require(encoded)
+        #expect(CompanionManifest(for: data) != nil && CompanionSheetCodec.decode(data)?.count == 8)
+        // Every frame keeps a transparent border: nothing clipped at the edges.
+        for frame in frames {
+            let bitmap = try #require(Bitmap(frame))
+            #expect((0..<72).allSatisfy { bitmap.alpha($0, 0) == 0 && bitmap.alpha(0, $0) == 0 && bitmap.alpha(71, $0) == 0 })
+        }
+        #expect(elapsed < PerfBudget.limit(.milliseconds(400)), "showcase companion took \(elapsed)")
+    }
+
     @Test func quantizerKeepsAtMostTheAskedColours() throws {
         var pixels: [UInt8] = []
         for i in 0..<4096 { pixels += [UInt8(i % 256), UInt8((i / 16) % 256), UInt8((i * 7) % 256), 255] }
