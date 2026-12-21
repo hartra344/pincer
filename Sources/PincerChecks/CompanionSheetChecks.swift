@@ -84,12 +84,13 @@ func runDemoCompanionSheetChecks() async {
         check(false, "an agent without an image model fails fast (\(noImage.phase))")
     }
 
+    // The fallback poll is longer than the timeout, so only the completion message's events can
+    // wake the wait in time: this passes on event wake-ups, not wall-clock speed.
     let generator = CompanionGenerator(agentId: "main", gateway: gateway)
-    generator.timeout = 20
-    let started = ContinuousClock.now
+    generator.pollInterval = .seconds(120)
+    generator.timeout = 60
     await generator.generate(description: "a sleepy teal octopus", renderStyle: .plush)
-    check(generator.phase == .ready, "the demo agent's sheet arrives and slices (\(generator.phase))")
-    check(ContinuousClock.now - started < .seconds(8), "the completion message wakes the wait instead of the 10 s poll")
+    check(generator.phase == .ready, "the completion message's events wake the wait; the sheet arrives and slices (\(generator.phase))")
     let used = await generator.use()
     check(used, "Use saves the companion (\(generator.saveError ?? ""))")
     guard used, let manifest = gateway.companion(for: "main") else { return }
