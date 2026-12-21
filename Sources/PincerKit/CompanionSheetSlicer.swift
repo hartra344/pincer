@@ -220,17 +220,6 @@ struct Bitmap {
 
     func alpha(_ x: Int, _ y: Int) -> UInt8 { self.pixels[(y * self.width + x) * 4 + 3] }
 
-    /// The in-bounds 4-neighbours of (x, y), as pixel indices.
-    func neighbors(_ x: Int, _ y: Int) -> [Int] {
-        var out: [Int] = []
-        out.reserveCapacity(4)
-        if x > 0 { out.append(y * self.width + x - 1) }
-        if x + 1 < self.width { out.append(y * self.width + x + 1) }
-        if y > 0 { out.append((y - 1) * self.width + x) }
-        if y + 1 < self.height { out.append((y + 1) * self.width + x) }
-        return out
-    }
-
     func rgb(_ x: Int, _ y: Int) -> (Double, Double, Double) {
         let i = (y * self.width + x) * 4
         return (Double(self.pixels[i]), Double(self.pixels[i + 1]), Double(self.pixels[i + 2]))
@@ -290,19 +279,30 @@ struct Bitmap {
             let i = y * self.width + x
             if !visited[i] { visited[i] = true; stack.append(i) }
         }
+        let width = self.width, count = self.width * self.height
+        func visit(_ n: Int) {
+            guard !visited[n], isKey(n % width, n / width) else { return }
+            visited[n] = true
+            stack.append(n)
+        }
+        // Explicit neighbours, no per-pixel arrays: this loop runs over most of the sheet.
         while let i = stack.popLast() {
             self.pixels[i * 4 + 3] = 0
-            for n in self.neighbors(i % self.width, i / self.width) where !visited[n] && isKey(n % self.width, n / self.width) {
-                visited[n] = true
-                stack.append(n)
-            }
+            let x = i % width
+            if x > 0 { visit(i - 1) }
+            if x + 1 < width { visit(i + 1) }
+            if i >= width { visit(i - width) }
+            if i + width < count { visit(i + width) }
         }
         // Soften the fringe: edge pixels that are a blend of background and character fade out
         // instead of leaving a light halo.
         var fringe: [(Int, UInt8)] = []
         for y in 0..<self.height {
             for x in 0..<self.width where self.pixels[(y * self.width + x) * 4 + 3] > 0 {
-                guard self.neighbors(x, y).contains(where: { visited[$0] }) else { continue }
+                let i = y * width + x
+                let left = x > 0 && visited[i - 1], right = x + 1 < width && visited[i + 1]
+                let up = y > 0 && visited[i - width], down = i + width < count && visited[i + width]
+                guard left || right || up || down else { continue }
                 let c = self.rgb(x, y)
                 let d: Double = keys.map { Self.distance(c, $0) }.min() ?? 255
                 guard d < tolerance * 3 else { continue }
@@ -361,9 +361,9 @@ struct Bitmap {
                 let c = self.rgb(x, y)
                 sum = (sum.0 + c.0, sum.1 + c.1, sum.2 + c.2)
                 box = Box(x0: min(box.x0, x), y0: min(box.y0, y), x1: max(box.x1, x + 1), y1: max(box.y1, y + 1))
-                for (nx, ny) in [(lx - 1, ly), (lx + 1, ly), (lx, ly - 1), (lx, ly + 1)] where nx >= 0 && ny >= 0 && nx < w && ny < h {
+                func visit(_ nx: Int, _ ny: Int) {
                     let n = ny * w + nx
-                    guard label[n] == -1 else { continue }
+                    guard label[n] == -1 else { return }
                     if self.alpha(region.x0 + nx, region.y0 + ny) > 32 {
                         label[n] = id
                         stack.append(n)
@@ -371,6 +371,10 @@ struct Bitmap {
                         label[n] = -2
                     }
                 }
+                if lx > 0 { visit(lx - 1, ly) }
+                if lx + 1 < w { visit(lx + 1, ly) }
+                if ly > 0 { visit(lx, ly - 1) }
+                if ly + 1 < h { visit(lx, ly + 1) }
             }
             blobs.append((box, area, sum))
         }
