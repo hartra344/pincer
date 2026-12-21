@@ -36,7 +36,7 @@ public struct RejectedPrefHealthRow: Hashable, Identifiable, Sendable {
         case GatewayStore.groupIconsPref: .groupIcons
         case Reactions.prefKey: .reactions
         case GatewayStore.healthDismissalsPref: .healthDismissals
-        case AvatarPreferences.prefKey: .avatars
+        case AvatarPreferences.prefKey, CompanionStore.manifestKey: .avatars
         default:
             key.hasPrefix("pincer.bookmarks.") ? .bookmarks : .other
         }

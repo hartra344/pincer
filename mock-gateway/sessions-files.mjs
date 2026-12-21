@@ -139,6 +139,11 @@ function seedArtifacts() {
   ];
 }
 
+/** Lists an artifact a message sent (with its bytes as `content`), like upstream reading it from the transcript. */
+export function addSessionArtifact(state, artifact) {
+  filesState(state).artifacts.push(artifact);
+}
+
 /** Bytes for a seeded `artifacts.list` entry, so `artifacts.download` can serve what the list shows. */
 export function seededArtifactBytes(state, artifactId) {
   const artifact = filesState(state).artifacts.find((a) => a.id === artifactId);

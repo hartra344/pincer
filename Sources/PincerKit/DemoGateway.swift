@@ -111,6 +111,8 @@ actor DemoGateway {
     /// This device's opt-in node attachment (DemoGateway+DeviceNode.swift).
     var demoNode = DemoNodeState()
     var prefs: [String: JSONValue] = [:]
+    /// Kiko's generated companion goes into `prefs` on the first read, off the main actor (DemoGateway+Companion.swift).
+    var showcaseCompanionSeeded = false
     var voice = DemoVoiceState()
     /// Custom group catalog in display order; groups stay until deleted, even when empty.
     var groups = ["Home", "Personal", "Reading", "Work", "Preparations", "Day of move"]

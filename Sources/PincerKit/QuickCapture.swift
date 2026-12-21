@@ -322,7 +322,7 @@ public enum QuickCapture {
     /// Chats Quick Capture offers: the same rules as sharing (no helper runs, automations,
     /// slash-command sessions or archived chats).
     public static func isEligible(_ row: SessionRow) -> Bool {
-        !row.isSubagent && !row.isAutomation && !row.isSlashCommands && !row.isArchived && !row.key.isEmpty
+        !row.isSubagent && !row.isAutomation && !row.isSlashCommands && !row.isCompanionChat && !row.isArchived && !row.key.isEmpty
     }
 
     /// What to show instead of "connected", in `ConnectionStateText`'s words.

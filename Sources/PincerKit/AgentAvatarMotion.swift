@@ -38,6 +38,8 @@ public struct AvatarPose: Hashable, Sendable {
     public var sweat = false
     /// Tiny 1px "u".
     public var mouth = false
+    /// The cell a generated companion sheet shows for this pose (see `CompanionFrame.for`).
+    public var sheetFrame = CompanionFrame.idle
 
     public init() {}
 }
@@ -65,6 +67,12 @@ public enum AvatarMotion {
         -> AvatarPose
     {
         guard animated else { return self.keyPose(for: state) }
+        var pose = self.motion(for: state, time: time, elapsed: elapsed, phase: phase)
+        pose.sheetFrame = CompanionFrame.for(state, pose: pose)
+        return pose
+    }
+
+    private static func motion(for state: AvatarState, time: TimeInterval, elapsed: TimeInterval, phase: TimeInterval) -> AvatarPose {
         var pose = AvatarPose()
         let blinking = self.isBlinking(at: time, phase: phase)
         if blinking { pose.eyes = .closed }
@@ -126,6 +134,12 @@ public enum AvatarMotion {
 
     /// The pose held in each state when not animating.
     public static func keyPose(for state: AvatarState) -> AvatarPose {
+        var pose = self.stillPose(for: state)
+        pose.sheetFrame = CompanionFrame.for(state, pose: pose)
+        return pose
+    }
+
+    private static func stillPose(for state: AvatarState) -> AvatarPose {
         var pose = AvatarPose()
         switch state {
         case .idle: break

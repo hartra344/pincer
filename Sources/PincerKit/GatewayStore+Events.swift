@@ -152,7 +152,7 @@ extension GatewayStore {
     }
 
     private func notifyReply(sessionKey: String, runId: String?, snapshot: JSONValue?) {
-        guard let row = self.sessions[sessionKey], !row.isNestedHelper else { return }
+        guard let row = self.sessions[sessionKey], !row.isNestedHelper, !row.isCompanionChat else { return }
         let text = snapshot.flatMap { ChatItem($0, fallbackIndex: 0) }?.plainText
         self.notifier?.notifyReply(row: row, text: text ?? row.preview, dedupe: runId, gateway: self)
     }

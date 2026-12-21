@@ -31,6 +31,8 @@ These are Pincer extras that OpenClaw's session data can't hold:
 | `pincer.healthDismissals` | Gateway Health issues you dismissed or always ignore |
 | `pincer.bookmarks.0` … `pincer.bookmarks.7` | Your [bookmarks](../../guides/export-and-bookmarks/#bookmark-a-message), keyed by session key and message id, each with the start of the message, its role and when you added it. They're spread over eight keys because the gateway limits each preference to 4 KB. Room for about 100–150; once it's full, a new bookmark removes an older one. |
 | `pincer.avatars` | [Avatar](../../guides/agent-avatars/#settings) characters picked for each agent, keyed by agent id, the **Style** (`pixel` or `plush`) under `@style`, and under `seed@<agentId>` the identity the agent's pet was first picked from, so a rename keeps the pet |
+| `pincer.companions` | Each agent's [generated companion](../../guides/agent-avatars/#generated-companions), keyed by agent id: `1:<digest>:<values>`, naming the stored image below |
+| `pincer.companion.<digest>.0` … `.5` | A generated companion's poses: a compact palette image, base64, split over up to six values because the gateway limits each preference to 4 KB. Named by its content's SHA-256, so devices check what they load. Deleted when no agent uses it any more |
 
 :::note
 Character choices are scoped to each Gateway. Setting an agent to **Auto** clears its override on that Gateway without changing another Gateway’s agent with the same ID. Existing device-wide character choices are imported when a Gateway has no saved local avatar map; afterward its own map is authoritative.

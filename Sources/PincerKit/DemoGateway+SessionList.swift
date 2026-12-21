@@ -45,6 +45,7 @@ extension DemoGateway {
         case "sessions.create":
             return self.create(params)
         case "users.prefs.get":
+            self.seedShowcaseCompanion()
             let keys = params["keys"]?.array?.compactMap(\.string) ?? Array(self.prefs.keys)
             if self.failsFirstAvatarPrefsRead && keys.contains(AvatarPreferences.prefKey) {
                 self.failsFirstAvatarPrefsRead = false
@@ -52,6 +53,7 @@ extension DemoGateway {
             }
             return ["status": "ok", "entries": .object(self.prefs.filter { keys.contains($0.key) })]
         case "users.prefs.set":
+            self.seedShowcaseCompanion()
             return try self.setPrefs(params)
         case "message.action":
             return try self.messageAction(params)
@@ -195,8 +197,12 @@ extension DemoGateway {
             return ["key": .string(key), "sessionId": self.sessions[key]?["sessionId"] ?? .null,
                     "session": .object(self.sessions[key] ?? [:])]
         }
-        let agentId = params["agentId"]?.string ?? "main"
-        let key = "agent:\(agentId):dashboard:\(Self.shortId())"
+        // Like upstream, an explicit `key` names the chat; an existing one is answered again.
+        if let requested = params["key"]?.string, let existing = self.sessions[requested] {
+            return ["key": .string(requested), "sessionId": existing["sessionId"] ?? .null, "session": .object(existing)]
+        }
+        let agentId = params["agentId"]?.string ?? params["key"]?.string.flatMap(SessionKey.agentId(from:)) ?? "main"
+        let key = params["key"]?.string ?? "agent:\(agentId):dashboard:\(Self.shortId())"
         let message = params["message"]?.text
         var row = Self.row(key: key, agentId: agentId, title: params["label"]?.text ?? "New chat",
                            preview: message.map { String($0.prefix(120)) } ?? "New chat created.")

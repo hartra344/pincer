@@ -127,14 +127,8 @@ public enum AvatarSnapshots {
                             .frame(width: 90, alignment: .leading)
                             .padding(.leading, Theme.Spacing.md)
                         ForEach(Array(self.states.enumerated()), id: \.offset) { _, state in
-                            let style = AvatarStyle(creature: creature, palette: self.palette(for: creature), renderStyle: renderStyle)
-                            VStack(spacing: Theme.Spacing.xxs) {
-                                AgentAvatarView(state: state, style: style, size: 64, animated: false)
-                                AgentAvatarView(state: state, style: style, size: 24, animated: false)
-                                Text(self.name(state)).font(.system(size: 9)).foregroundStyle(.gray)
-                            }
-                            .frame(width: 84)
-                            .padding(.vertical, Theme.Spacing.sm)
+                            self.stateColumn(state, AvatarStyle(creature: creature, palette: self.palette(for: creature),
+                                                                renderStyle: renderStyle))
                         }
                     }
                     .background(dark ? Color(white: 0.12) : Color.white)
@@ -142,6 +136,18 @@ public enum AvatarSnapshots {
                 }
             }
         }
+    }
+
+    /// One state at 64 and 24pt over its name, for the contact sheets.
+    @MainActor
+    static func stateColumn(_ state: AvatarState, _ style: AvatarStyle) -> some View {
+        VStack(spacing: Theme.Spacing.xxs) {
+            AgentAvatarView(state: state, style: style, size: 64, animated: false)
+            AgentAvatarView(state: state, style: style, size: 24, animated: false)
+            Text(self.name(state)).font(.system(size: 9)).foregroundStyle(.gray)
+        }
+        .frame(width: 84)
+        .padding(.vertical, Theme.Spacing.sm)
     }
 
     @MainActor
@@ -164,6 +170,70 @@ public enum AvatarSnapshots {
         }
         .background(Color.white)
         .environment(\.colorScheme, .light)
+    }
+
+    /// Slices a generated companion sheet and writes what Pincer would keep and show: `frames.png`
+    /// (the normalized strip), `frame-<n>-<name>.png`, `keyed-preview.png` (frames on a checkerboard,
+    /// to judge keying), `synced-frames.png` (what syncs through `users.prefs`) and `states.png` (every
+    /// state through the real avatar renderer at 64 and 24pt, light and dark). Returns the report.
+    /// `swift run PincerMacDev --companion-slice sheet.png ~/Desktop/companion`.
+    @MainActor
+    public static func writeCompanion(sheet url: URL, to directory: URL) throws -> String {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let data = try Data(contentsOf: url)
+        let start = ContinuousClock.now
+        let sliced = CompanionSheetSlicer.slice(data)
+        let took = ContinuousClock.now - start
+        var report = "\(url.lastPathComponent): \(Int(sliced.sourceSize.width))×\(Int(sliced.sourceSize.height)), "
+            + "background \(sliced.background.rawValue), usable \(sliced.isUsable), sliced in \(took)\n"
+        for issue in sliced.issues { report += "  - [\(issue.blocking ? "blocking" : "warning")] \(issue.kind.rawValue): \(issue.detail)\n" }
+        guard !sliced.frames.isEmpty else { return report }
+        if let strip = CompanionSheetSlicer.stripPNG(sliced.frames) { try strip.write(to: directory.appending(path: "frames.png")) }
+        for (i, frame) in sliced.frames.enumerated() {
+            let name = CompanionFrame(rawValue: i).map { "\($0)" } ?? "\(i)"
+            if let png = ImageEncoding.data(frame, type: .png) { try png.write(to: directory.appending(path: "frame-\(i + 1)-\(name).png")) }
+        }
+        try self.png(self.keyedPreview(sliced.frames), to: directory.appending(path: "keyed-preview.png"))
+        guard sliced.isUsable, let packed = CompanionSheetCodec.encode(sheet: data) else { return report }
+        let digest = CompanionSheetCodec.digest(of: packed.encoded)
+        let manifest = CompanionManifest(for: packed.encoded)
+        report += "  synced: \(packed.encoded.count) bytes, \(manifest?.parts ?? 0) prefs values, \(packed.frames.first?.width ?? 0)px frames\n"
+        if let strip = CompanionSheetSlicer.stripPNG(packed.frames) { try strip.write(to: directory.appending(path: "synced-frames.png")) }
+        CompanionSheetLibrary.shared.preview(packed.frames, digest: digest)
+        let style = AvatarStyle(creature: .blob).with(companionSheet: digest)
+        let states = self.states
+        let view = VStack(spacing: 0) {
+            ForEach([false, true], id: \.self) { dark in
+                HStack(spacing: 0) {
+                    ForEach(Array(states.enumerated()), id: \.offset) { _, state in
+                        self.stateColumn(state, style)
+                    }
+                }
+                .background(dark ? Color(white: 0.12) : Color.white)
+                .environment(\.colorScheme, dark ? .dark : .light)
+            }
+        }
+        try self.png(view, to: directory.appending(path: "states.png"))
+        return report
+    }
+
+    @MainActor
+    static func keyedPreview(_ frames: [CGImage]) -> some View {
+        HStack(spacing: 4) {
+            ForEach(Array(frames.enumerated()), id: \.offset) { _, frame in
+                Image(decorative: frame, scale: 1)
+                    .frame(width: CGFloat(frame.width), height: CGFloat(frame.height))
+                    .background(Canvas { context, size in
+                        for y in stride(from: 0, to: size.height, by: 8) {
+                            for x in stride(from: 0, to: size.width, by: 8) where (Int(x) / 8 + Int(y) / 8) % 2 == 0 {
+                                context.fill(Path(CGRect(x: x, y: y, width: 8, height: 8)), with: .color(Color(white: 0.8)))
+                            }
+                        }
+                    }.background(Color(red: 1, green: 0.85, blue: 0.9)))
+            }
+        }
+        .padding(4)
+        .background(Color.white)
     }
 
     @MainActor

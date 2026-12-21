@@ -45,6 +45,7 @@ const SECTIONS = [
   'message-subscriptions',
   'large-media',
   'sessions-files',
+  'companion',
   'shared-helpers',
 ];
 

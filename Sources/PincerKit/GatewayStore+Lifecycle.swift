@@ -5,6 +5,7 @@ extension GatewayStore {
     public func start() {
         guard self.pumpTask == nil else { return }
         self.outboxLoadTask = Task { await self.loadOutbox() }
+        self.loadCompanions()
         self.startNetworkWatch()
         // A single ordered stream keeps chat deltas and state changes in wire order.
         let stream = CoalescingEventBuffer<Inbound> {

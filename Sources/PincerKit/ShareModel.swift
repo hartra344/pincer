@@ -315,7 +315,7 @@ public final class ShareModel {
     /// Chats worth sharing into: no helper runs, automations or archived chats; pinned first,
     /// then most recently active.
     public static func shareableChats(_ rows: [SessionRow]) -> [SessionRow] {
-        rows.filter { !$0.isSubagent && !$0.isAutomation && !$0.isSlashCommands && !$0.isArchived && !$0.key.isEmpty }
+        rows.filter { !$0.isSubagent && !$0.isAutomation && !$0.isSlashCommands && !$0.isCompanionChat && !$0.isArchived && !$0.key.isEmpty }
             .sorted { lhs, rhs in
                 if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
                 if lhs.activityMs != rhs.activityMs { return lhs.activityMs > rhs.activityMs }

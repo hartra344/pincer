@@ -219,7 +219,7 @@ if runs checks; then
 fi
 if runs unit; then
     lane perf-tests complete_swift_test env PINCER_STRICT_PERF=1 swift test --skip-build ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} \
-        --filter 'manyRunsAndEventsStayFast|largeFlatInputBuildsQuickly|StreamingProbe|TranscriptPrefetchProbe/probe'
+        --filter 'manyRunsAndEventsStayFast|largeFlatInputBuildsQuickly|slicingStaysWithinBudget|StreamingProbe|TranscriptPrefetchProbe/probe'
     report $((${#pids[@]} - 1))
 fi
 

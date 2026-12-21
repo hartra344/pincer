@@ -6,8 +6,9 @@ import { liveFileEditCall } from './file-edits.mjs';
 import { rowModel } from './catalog.mjs';
 import { simulateQuestion, simulateSecretQuestion } from './questions.mjs';
 import { makeSessionRow } from './seed.mjs';
-import { broadcastSessionChanged, broadcastSessionMessage, markRunEnded, markRunStarted, updateSessionRow } from './session-list.mjs';
+import { broadcastSessionChanged, broadcastSessionMessage, finishRunRow, markRunEnded, markRunStarted, updateSessionRow } from './session-list.mjs';
 import { largeImageBlocks } from './large-media.mjs';
+import { isCompanionChat, simulateCompanionRun } from './companion.mjs';
 import { DEFAULT_CONTEXT_TOKENS, broadcast, clone, imageBlock, makeMessage, nowMs, sendErr, sendJson, sendRes, shortId, textBlock, thinkingBlock, toolCallBlock } from './util.mjs';
 
 // Like the Gateway's history projection: text fields past the cap end in a sentinel and the
@@ -225,6 +226,7 @@ export async function simulateRun(state, run, params, replyMeta = {}) {
 
     const compact = /^\/compact(?:\s+([\s\S]*))?$/i.exec(String(text ?? '').trim());
     if (compact) return await simulateCompactCommand(state, run, sessionKey, row, compact[1]?.trim() ?? '');
+    if (isCompanionChat(sessionKey)) return await simulateCompanionRun(state, run, sessionKey, row, String(text ?? ''));
 
     if (/\bapprove\b/i.test(String(text ?? ''))) {
       // `approve once-only` leaves allow-always out of allowedDecisions; `approve short-lived` expires in 3 s.
@@ -274,14 +276,7 @@ export async function simulateRun(state, run, params, replyMeta = {}) {
       const errorMessage = 'LLM request timed out.';
       broadcast(state, 'chat', { runId: run.runId, sessionKey, seq: ++run.seq, state: 'error', errorMessage, errorKind: 'timeout' });
       broadcast(state, 'agent', { runId: run.runId, sessionKey, seq: ++run.seq, stream: 'lifecycle', data: { phase: 'error', error: errorMessage } });
-      row.hasActiveRun = false;
-      row.activeRunIds = row.activeRunIds.filter((id) => id !== run.runId);
-      row.status = 'idle';
-      markRunEnded(row);
-      updateSessionRow(row, { lastActivityAt: nowMs() });
-      broadcastSessionChanged(state, sessionKey, 'run-finished', row);
-      run.finished = true;
-      state.activeRuns.delete(run.runId);
+      finishRunRow(state, run, row, sessionKey);
       return;
     }
 

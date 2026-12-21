@@ -119,6 +119,11 @@ extension DemoGateway {
                               "message": Self.message("assistant", [Self.thinking(thinking)], runId: runId, model: model)])
         }
 
+        if Self.isCompanionChat(key) {
+            await self.simulateCompanion(runId: runId, key: key, model: model, text: text)
+            return
+        }
+
         if lowered.range(of: #"\bfail\b"#, options: .regularExpression) != nil {
             await self.simulateFailure(runId: runId, key: key)
             return

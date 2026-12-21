@@ -123,7 +123,7 @@ extension GatewayStore {
     /// Automation and slash-command sessions stay out of the sidebar unless opted in; the open chat always shows.
     public func isHiddenInSidebar(_ row: SessionRow) -> Bool {
         guard row.key != self.selectedKey else { return false }
-        return (row.isAutomation && !self.showAutomations) || (row.isSlashCommands && !self.showSlashCommands)
+        return (row.isAutomation && !self.showAutomations) || (row.isSlashCommands && !self.showSlashCommands) || row.isCompanionChat
     }
 
     func loadConfiguredServerNames() async {

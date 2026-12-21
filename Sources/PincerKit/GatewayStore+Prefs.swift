@@ -53,6 +53,8 @@ extension GatewayStore {
                       syncedDefaultsKey: "pincer.healthDismissalsSynced.\(self.id.uuidString)"),
             SyncedMap(pref: AvatarPreferences.prefKey, local: \.avatarChoices,
                       syncedDefaultsKey: "pincer.avatarsSynced.\(self.id.uuidString)"),
+            SyncedMap(pref: CompanionStore.manifestKey, local: \.companionChoices,
+                      syncedDefaultsKey: "pincer.companionsSynced.\(self.id.uuidString)"),
         ] + bookmarkShards
     }
 
@@ -163,6 +165,7 @@ extension GatewayStore {
         let prefs = Set([
             Self.serverNamesPref, Self.chatIconsPref, Self.chatColorsPref, Self.chatOrderPref,
             Self.groupIconsPref, Reactions.prefKey, Self.healthDismissalsPref, AvatarPreferences.prefKey,
+            CompanionStore.manifestKey,
         ]).union((0..<Self.bookmarkShardCount).map { Self.bookmarksPref(shard: $0) })
         let maps = self.syncedMaps.filter { prefs.contains($0.pref) }
         // A slow link can time out the first read (or its first-sync write); unsynced maps don't push,
@@ -185,6 +188,7 @@ extension GatewayStore {
         for (entry, value) in queued { self.setAvatarChoice(value, for: entry) }
         guard self.isCurrent(epoch) else { return }
         self.finishBootstrapPrefsPull(epoch: epoch, readSucceeded: readSucceeded)
+        self.loadCompanions()
     }
 
     func pull(_ map: SyncedMap) async {
@@ -810,6 +814,7 @@ extension GatewayStore {
     func clearAvatarChoices(for agentId: String) {
         self.queuedAvatarChoices.removeValue(forKey: agentId)
         var removed: [String: String?] = [:]
+        self.removeCompanion(for: agentId)
         for entry in [AvatarPreferences.seedEntry(for: agentId), agentId] where self.avatarChoices[entry] != nil {
             self.avatarChoices[entry] = nil
             removed[entry] = .some(nil)

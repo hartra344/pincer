@@ -217,6 +217,8 @@ public struct AvatarStyle: Hashable, Sendable, Codable {
     public var accessory: AvatarAccessory
     public var palette: AvatarPalette
     public var renderStyle: AvatarRenderStyle
+    /// Digest of a generated companion whose frames are loaded; drawn instead of the creature.
+    public var companionSheet: String?
 
     /// An accessory that doesn't suit the creature is dropped.
     public init(
@@ -257,8 +259,17 @@ public struct AvatarStyle: Hashable, Sendable, Codable {
         return style
     }
 
+    /// The style drawing a generated companion, or the creature again with nil.
+    public func with(companionSheet digest: String?) -> AvatarStyle {
+        var style = self
+        style.companionSheet = digest
+        return style
+    }
+
     /// Spoken name for the accessibility hint, e.g. "Owl avatar".
-    public var accessibilityName: String { "\(self.creature.rawValue.capitalized) avatar" }
+    public var accessibilityName: String {
+        self.companionSheet == nil ? "\(self.creature.rawValue.capitalized) avatar" : "Custom companion avatar"
+    }
 
     /// 64-bit FNV-1a over the string's UTF-8 bytes.
     public static func fnv1a(_ string: String) -> UInt64 {
