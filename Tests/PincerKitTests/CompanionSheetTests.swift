@@ -115,13 +115,14 @@ struct CompanionSheetTests {
         #expect(CompanionSheetSlicer.frames(fromStrip: DemoGateway.companionSheetPNG(seed: 3)) == nil)
     }
 
-    /// Slicing runs off-main once per generated sheet: about 35 ms in release, about 1 s in a debug
-    /// build. Enforced strictly in the solo perf-tests lane (scripts/run-checks.sh).
+    /// Slicing runs off-main once per generated sheet: about 35 ms in release, about 1 s in a local
+    /// debug build and 3.4 s on CI's runners. Enforced strictly in the solo perf-tests lane
+    /// (scripts/run-checks.sh); this catches a pathological regression, not small drifts.
     @Test func slicingStaysWithinBudget() {
         let data = DemoGateway.companionSheetPNG(seed: 11)
         let clock = ContinuousClock()
         let elapsed = clock.measure { _ = CompanionSheetSlicer.slice(data) }
-        #expect(elapsed < PerfBudget.limit(.milliseconds(2_500)), "slice took \(elapsed)")
+        #expect(elapsed < PerfBudget.limit(.seconds(6)), "slice took \(elapsed)")
     }
 
     // MARK: Fixtures
