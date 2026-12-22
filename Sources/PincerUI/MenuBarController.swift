@@ -25,6 +25,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var keyMonitor: Any?
     private var mouseUpMonitor: Any?
     private var awaitingMouseUp = false
+    /// Until when system permission prompts, which belong to another process, keep the panel open.
+    private var permissionPromptUntil: TimeInterval = 0
     /// When losing focus closed the panel, so the click that caused it doesn't reopen it.
     private var closedByFocus: TimeInterval = 0
 
@@ -56,6 +58,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     private func insert() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // First, since AppKit saves the item's state in the defaults `applySetting` watches (#119).
+        self.statusItem = item
         item.autosaveName = "pincer.menuBar"
         item.behavior = .removalAllowed
         // Dragging it out is remembered; turning the setting back on brings it back.
@@ -72,7 +76,6 @@ final class MenuBarController: NSObject, NSWindowDelegate {
                 },
             ])
         }
-        self.statusItem = item
         self.visibility = item.observe(\.isVisible, options: [.new]) { _, change in
             guard change.newValue == false else { return }
             DispatchQueue.main.async {
@@ -88,8 +91,9 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private func remove() {
         self.close()
         self.visibility = nil
-        if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
+        guard let item = self.statusItem else { return }
         self.statusItem = nil
+        NSStatusBar.system.removeStatusItem(item)
     }
 
     /// Reads the inbox, and again after anything it read changes. Building it writes nothing (#119).
@@ -230,6 +234,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// A sheet, file picker or Quick Look opened from the mini chat has the focus.
     private var isPresenting: Bool {
         guard let panel else { return false }
+        if ProcessInfo.processInfo.systemUptime < self.permissionPromptUntil { return true }
         if panel.attachedSheet != nil || NSApp.modalWindow != nil { return true }
         guard let key = NSApp.keyWindow, key !== panel else { return false }
         return key is NSSavePanel || key.parent === panel || key.sheetParent === panel || key.className.hasPrefix("QLPreview")
@@ -238,11 +243,15 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     nonisolated func windowDidResignKey(_ notification: Notification) {
         MainActor.assumeIsolated {
             // Dragging a file in from Finder also takes the focus, so while a button is down wait for
-            // the release to decide. Otherwise wait for the next window to become key.
-            if NSEvent.pressedMouseButtons != 0 {
-                self.awaitingMouseUp = true
-            } else {
-                DispatchQueue.main.async { self.closeIfUnfocused() }
+            // the release to decide. Either way, first let the next window become key.
+            DispatchQueue.main.async {
+                // One of Pincer's own windows took it: its tracking can swallow the release.
+                let tookFocus = NSApp.keyWindow.map { $0 !== self.panel } ?? false
+                if NSEvent.pressedMouseButtons != 0, !tookFocus {
+                    self.awaitingMouseUp = true
+                } else {
+                    self.closeIfUnfocused()
+                }
             }
         }
     }
@@ -251,6 +260,17 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         guard let panel, panel.isVisible, !panel.isKeyWindow, !self.isPresenting else { return }
         self.closedByFocus = ProcessInfo.processInfo.systemUptime
         self.close()
+    }
+
+    /// Dictation started or stopped waiting for the microphone and speech permission prompts.
+    func permissionPrompt(_ shown: Bool) {
+        guard let panel, panel.isVisible else { return }
+        // The click that answers the prompt can arrive after its answer.
+        self.permissionPromptUntil = shown ? .infinity : ProcessInfo.processInfo.systemUptime + 0.5
+        if !shown, !panel.isKeyWindow {
+            panel.makeKeyAndOrderFront(nil)
+            self.focusComposer()
+        }
     }
 
     /// A click in another app ended, or one that took the focus from the panel.
@@ -294,6 +314,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         self.keyMonitor = nil
         self.mouseUpMonitor = nil
         self.awaitingMouseUp = false
+        self.permissionPromptUntil = 0
     }
 
     // MARK: Keyboard

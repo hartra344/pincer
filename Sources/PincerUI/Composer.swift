@@ -183,6 +183,9 @@ struct Composer: View {
         }
         #endif
         .dictationLifecycle(self.dictation, draft: self.chat.draft.text, chatKey: self.chat.sessionKey)
+        .onChange(of: self.miniChat != nil && self.dictation.phase == .requestingPermission) { _, shown in
+            self.miniChat?.permissionPrompt(shown)
+        }
         .task(id: self.isTypingCommand ? self.chat.sessionKey : nil) {
             guard self.isTypingCommand else { return }
             await self.gateway.loadCommands(sessionKey: self.chat.sessionKey, agentId: self.agentId)

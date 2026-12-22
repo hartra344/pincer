@@ -121,6 +121,16 @@ import SwiftUI
             check(false, "the mini chat has a composer")
         }
 
+        let second = app.add(GatewayProfile(name: "Mini chat probe", url: "ws://127.0.0.1:1", authMode: .none), secret: nil)
+        second.selectedKey = "agent:main:elsewhere"
+        let away = Notifier.Target(gatewayId: second.id, sessionKey: "agent:main:main")
+        panel.makeKey()
+        controller.show(away)
+        try? await Task.sleep(for: .milliseconds(300))
+        check(panel.isVisible && controller.model?.target == away, "switching to another Gateway's chat stays in the mini chat")
+        app.remove(second.id)
+        check(await self.wait { controller.model?.target?.gatewayId == gateway.id }, "removing that Gateway returns to the most recent chat")
+
         self.press("\u{1b}", keyCode: 53, in: panel)
         check(await self.wait { !panel.isVisible }, "Escape closes it")
         button.performClick(nil)

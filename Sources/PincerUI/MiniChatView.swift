@@ -55,6 +55,7 @@ struct MiniChatView: View {
                     MiniChatHeader(model: self.model, chat: gateway.chat(for: key))
                         .environment(gateway)
                     MiniChatContent(gateway: gateway, key: key)
+                        .id(gateway.id)
                         .onChange(of: ChatWindow.isGone(key, in: gateway)) { _, gone in
                             if gone { self.model.showMostRecent() }
                         }
@@ -65,13 +66,18 @@ struct MiniChatView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onChange(of: self.model.target != nil && self.model.gateway == nil) { _, removed in
+            if removed { self.model.showMostRecent() }
+        }
         // Tints the window's material enough to keep secondary text readable over any wallpaper.
         .background((self.theme.background(.chatBackground) ?? Color(nsColor: .windowBackgroundColor)).opacity(0.6))
         .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(.separator, lineWidth: 0.5))
         // The panel isn't one of the app's scenes, so nothing else says it's active.
         .environment(\.scenePhase, .active)
-        .environment(\.miniChat, MiniChatContext { MenuBarController.shared.close() })
+        .environment(\.miniChat, MiniChatContext(
+            dismiss: { MenuBarController.shared.close() },
+            permissionPrompt: { MenuBarController.shared.permissionPrompt($0) }))
         .ignoresSafeArea()
     }
 
@@ -110,7 +116,8 @@ private struct MiniChatContent: View {
             .environment(\.openAutomations, AutomationsOpener { Self.openWindow("automations", $0) })
             // Links to a run, a subagent or another chat select it in the main window.
             .onChange(of: self.gateway.selectedKey) { old, _ in
-                guard old != nil, MenuBarController.shared.panel?.isKeyWindow == true else { return }
+                // A selected chat that's gone was replaced, not switched by a link.
+                guard let old, self.gateway.sessions[old] != nil, MenuBarController.shared.panel?.isKeyWindow == true else { return }
                 MenuBarController.shared.close()
                 QuickCaptureController.shared.showMainWindow()
             }
