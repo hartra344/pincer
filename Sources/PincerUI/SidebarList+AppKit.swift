@@ -225,8 +225,8 @@ final class SidebarHeaderCell: NSTableCellView {
             button.heightAnchor.constraint(equalToConstant: Self.buttonSlot).isActive = true
         }
         self.creature.imageScaling = .scaleNone
-        self.creature.widthAnchor.constraint(equalToConstant: SidebarAvatar.side).isActive = true
-        self.creature.heightAnchor.constraint(equalToConstant: SidebarAvatar.side).isActive = true
+        self.creature.widthAnchor.constraint(equalToConstant: SidebarAvatar.headerSide).isActive = true
+        self.creature.heightAnchor.constraint(equalToConstant: SidebarAvatar.headerSide).isActive = true
         for view in [self.emoji, self.creature, self.icon, self.badge, self.add, self.chevron] as [NSView] {
             view.setContentHuggingPriority(.required, for: .horizontal)
         }
@@ -234,6 +234,7 @@ final class SidebarHeaderCell: NSTableCellView {
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let row = NSStackView(views: [self.emoji, self.creature, self.icon, self.title, self.badge, spacer, self.add, self.chevron])
         row.spacing = 5
+        row.setCustomSpacing(3, after: self.creature)
         row.alignment = .centerY
         row.translatesAutoresizingMaskIntoConstraints = false
         self.addSubview(row)
@@ -254,7 +255,8 @@ final class SidebarHeaderCell: NSTableCellView {
     func configure(_ header: SidebarModel.Header, actions: SidebarActions, toggle: @escaping () -> Void) {
         let section = header.section
         self.isNested = header.isSubsection
-        self.leading?.constant = header.isSubsection ? 2 + SidebarChatCell.indentPerDepth : 2
+        // A companion is centered on the chat icons below it.
+        self.leading?.constant = header.isSubsection ? 2 + SidebarChatCell.indentPerDepth : header.avatar == nil ? 2 : 4
         self.superview?.needsLayout = true
         self.onToggle = toggle
         self.avatar = header.avatar.map { ($0, header.avatarState) }
@@ -319,8 +321,8 @@ final class SidebarHeaderCell: NSTableCellView {
             let dark = self.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             let accent = TranscriptColors.tint.cgColor
             let scale = self.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-            image = AvatarArt.still(avatar.style, state: avatar.state, dark: dark, accent: accent, side: SidebarAvatar.side, scale: scale)
-                .map { NSImage(cgImage: $0, size: NSSize(width: SidebarAvatar.side, height: SidebarAvatar.side)) }
+            image = AvatarArt.still(avatar.style, state: avatar.state, dark: dark, accent: accent, side: SidebarAvatar.headerSide, scale: scale)
+                .map { NSImage(cgImage: $0, size: NSSize(width: SidebarAvatar.headerSide, height: SidebarAvatar.headerSide)) }
         }
         self.creature.image = image
     }

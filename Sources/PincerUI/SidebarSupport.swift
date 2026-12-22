@@ -333,10 +333,16 @@ struct SidebarModel: Equatable {
     }
 }
 
-/// The companion on an agent's section header: a still pose, no timeline.
+/// The sidebar's companions.
 enum SidebarAvatar {
-    /// One point per pixel cell, so the pixel style stays crisp.
+    /// The one that dances on a working or unread chat row. One point per pixel cell, so the pixel
+    /// style stays crisp.
     static let side: CGFloat = 18
+    /// The larger still pose on an agent's section header (no timeline).
+    static let headerSide = CGFloat(SidebarHeaderLayout.avatarSide)
+    /// Width kept for a chat row's icon on iPhone and iPad. Header companions are centered on the
+    /// same column, so agent names line up with the chat titles below them.
+    static let iconSlot: CGFloat = 26
 }
 
 /// Things the sidebar asks its SwiftUI owner to do (sheets and view state live there).

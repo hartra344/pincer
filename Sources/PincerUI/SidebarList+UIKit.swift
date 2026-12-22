@@ -489,7 +489,7 @@ private final class SidebarChatListCell: SidebarCardListCell {
         content.image = UIImage(systemName: symbol) ?? UIImage(systemName: "number")
         content.imageProperties.tintColor = ChannelRowStyle.tint(for: entry)
         content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
-        content.imageProperties.reservedLayoutSize = CGSize(width: 26, height: 0)
+        content.imageProperties.reservedLayoutSize = CGSize(width: SidebarAvatar.iconSlot, height: 0)
 
         let unread = row.isUnread && !row.isNestedHelper
         let font = UIFont.preferredFont(forTextStyle: .body)
@@ -615,7 +615,7 @@ private final class SidebarHeaderListCell: SidebarCardListCell {
                 : UIListContentConfiguration.sidebarCell()
             content.textProperties.font = UIFont.preferredFont(forTextStyle: .body).withWeight(.semibold)
             content.textProperties.color = .label
-            content.imageProperties.reservedLayoutSize = CGSize(width: 26, height: 0)
+            content.imageProperties.reservedLayoutSize = CGSize(width: SidebarAvatar.iconSlot, height: 0)
             content.imageProperties.tintColor = .tintColor
             content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         } else {
@@ -631,11 +631,10 @@ private final class SidebarHeaderListCell: SidebarCardListCell {
             let scale = max(self.traitCollection.displayScale, 1)
             if let image = AvatarArt.still(style, state: header.avatarState, dark: self.traitCollection.userInterfaceStyle == .dark,
                                            accent: TranscriptColors.tint.resolvedColor(with: self.traitCollection).cgColor,
-                                           side: SidebarAvatar.side, scale: scale)
+                                           side: SidebarAvatar.headerSide, scale: scale)
             {
                 content.image = UIImage(cgImage: image, scale: scale, orientation: .up)
-                let side = header.isSubsection || self.traitCollection.horizontalSizeClass != .compact ? SidebarAvatar.side : 28
-                content.imageProperties.reservedLayoutSize = CGSize(width: side, height: side)
+                content.imageProperties.reservedLayoutSize = CGSize(width: SidebarAvatar.iconSlot, height: SidebarAvatar.headerSide)
             }
         } else if header.isSubsection {
             content.image = UIImage(systemName: header.icon ?? "folder.fill") ?? UIImage(systemName: "folder.fill")

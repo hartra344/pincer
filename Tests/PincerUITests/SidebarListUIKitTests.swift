@@ -39,6 +39,36 @@ struct SidebarListUIKitTests {
         }
     }
 
+    // MARK: Companions
+
+    @Test(arguments: [UIUserInterfaceSizeClass.compact, .regular], [UIContentSizeCategory.large, .extraExtraExtraLarge])
+    func companionLinesUpWithTheChatsBelowIt(sizeClass: UIUserInterfaceSizeClass, textSize: UIContentSizeCategory) throws {
+        let host = Host(style: .dark, theme: AppTheme(), sizeClass: sizeClass, textSize: textSize)
+        defer { host.close() }
+        host.show(Self.model(avatar: AvatarStyle(creature: .cat)))
+        let header = try host.cell(Self.agentId), chat = try host.cell(Self.chatId)
+        let companion = try host.image(in: header), icon = try host.image(in: chat)
+        let name = try host.text(in: header), title = try host.text(in: chat)
+        #expect(companion.width >= 36 && companion.width == companion.height)
+        #expect(header.bounds.insetBy(dx: 0, dy: -0.5).contains(companion), "not clipped by its row")
+        #expect(abs(companion.midX - icon.midX) <= 1, "centered on the icon column: \(companion) \(icon)")
+        #expect(abs(name.minX - title.minX) <= 1, "the name starts where chat titles do: \(name) \(title)")
+        #expect(companion.maxX < name.minX, "the companion doesn't touch the name")
+        #expect(abs(companion.midY - name.midY) <= 1)
+    }
+
+    @Test func headersWithoutACompanionKeepTheirHeight() throws {
+        let host = Host(style: .light, theme: AppTheme())
+        defer { host.close() }
+        host.show(Self.model(emoji: "🍡"))
+        let plain = try host.cell(Self.agentId).bounds.height, group = try host.cell(Self.groupId).bounds.height
+        #expect(plain < 60)
+        host.show(Self.model(avatar: AvatarStyle(creature: .cat), emoji: "🍡"))
+        #expect(try host.cell(Self.groupId).bounds.height == group)
+        host.show(Self.model(emoji: "🍡"))
+        #expect(try host.cell(Self.agentId).bounds.height == plain, "turning companions off gives the room back")
+    }
+
     // MARK: Fixtures
 
     struct StateChange {
@@ -116,6 +146,17 @@ struct SidebarListUIKitTests {
             let source = try #require(self.view.dataSource as? UICollectionViewDiffableDataSource<String, String>)
             let path = try #require(source.indexPath(for: id))
             return try #require(self.view.cellForItem(at: path) as? UICollectionViewListCell)
+        }
+
+        /// Where the cell's image and text are drawn, in its own coordinates.
+        func image(in cell: UICollectionViewListCell) throws -> CGRect {
+            let view = try #require(cell.contentView as? UIListContentView)
+            return cell.convert(try #require(view.imageLayoutGuide).layoutFrame, from: view)
+        }
+
+        func text(in cell: UICollectionViewListCell) throws -> CGRect {
+            let view = try #require(cell.contentView as? UIListContentView)
+            return cell.convert(try #require(view.textLayoutGuide).layoutFrame, from: view)
         }
 
         /// The color behind the cell in a given state.

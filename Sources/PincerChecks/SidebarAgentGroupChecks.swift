@@ -114,6 +114,11 @@ func runDemoSidebarHierarchy() async {
         check(!SidebarHeaderLayout.sitsOnCard(section.kind) && section.subsections.allSatisfy { SidebarHeaderLayout.sitsOnCard($0.kind) },
               "sidebar hierarchy: \(section.id)'s groups take its card's color, its title doesn't")
     }
+    let pixels = SidebarHeaderLayout.avatarSide * 2 / SidebarHeaderLayout.avatarCells
+    check(pixels == pixels.rounded() && pixels > 2, "sidebar hierarchy: an agent's companion is enlarged by whole Retina pixels (\(pixels) per cell)")
+    check(SidebarHeaderLayout.rowHeight(showsAvatar: true) > SidebarHeaderLayout.avatarSide
+        && SidebarHeaderLayout.rowHeight(showsAvatar: false) < SidebarHeaderLayout.rowHeight(showsAvatar: true),
+        "sidebar hierarchy: only headers with a companion get the room for it")
 
     // The top of the list (Claw, Scout) shows a nested tree above the fold.
     for id in ["main", "research"] {
