@@ -127,7 +127,7 @@ import SwiftUI
     /// the probe doesn't walk the whole view tree on the main thread every poll and time itself (#571).
     private static weak var transcriptTable: NSTableView?
 
-    private static func isShown(_ key: String, in window: NSWindow) -> Bool {
+    static func isShown(_ key: String, in window: NSWindow) -> Bool {
         guard let content = window.contentView else { return false }
         let candidates: [NSTableView]
         if let cached = self.transcriptTable, cached.window === window, !cached.isHiddenOrHasHiddenAncestor {

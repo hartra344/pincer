@@ -213,20 +213,19 @@ struct MenuBarInboxTests {
         #expect(inbox.unread.count == 1 && inbox.running.count == 1)
     }
 
-    @Test func badgeAndAccessibility() {
+    @Test func dotAndAccessibility() {
         var inbox = MenuBarInbox()
-        #expect(inbox.badgeText == nil && inbox.accessibilityLabel == "Pincer")
+        #expect(!inbox.showsDot && inbox.accessibilityLabel == "Pincer")
         inbox.unreadCount = 2
         inbox.needsYouCount = 1
-        #expect(inbox.badgeText == "3" && inbox.accessibilityLabel == "Pincer, 2 unread, 1 needs you")
+        #expect(inbox.showsDot && inbox.accessibilityLabel == "Pincer, 2 unread, 1 needs you")
         inbox.needsYouCount = 3
         #expect(inbox.accessibilityLabel == "Pincer, 2 unread, 3 need you")
         inbox.unreadCount = 0
-        #expect(inbox.accessibilityLabel == "Pincer, 3 need you")
-        inbox.unreadCount = 97
-        #expect(inbox.badgeText == "99+")
-        inbox.unreadCount = 96
-        #expect(inbox.badgeText == "99")
+        #expect(inbox.showsDot && inbox.accessibilityLabel == "Pincer, 3 need you")
+        inbox.unreadCount = 1
+        inbox.needsYouCount = 0
+        #expect(inbox.showsDot && inbox.accessibilityLabel == "Pincer, 1 unread")
     }
 
     // MARK: Connection

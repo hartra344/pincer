@@ -83,6 +83,9 @@ struct TranscriptContext {
     /// Opens a browser tool's page card. Return true when handled (e.g. in an in-app browser panel);
     /// otherwise the page opens in the system browser.
     var openBrowserPage: (BrowserPagePreview) -> Bool = { _ in false }
+    /// Leaves out the row of buttons under each message, in the narrow mini chat. They're also in the
+    /// message's context menu.
+    var hidesFooters = false
 
     func differs(from other: TranscriptContext) -> Bool {
         self.agent != other.agent || self.sessionKey != other.sessionKey || self.disclosure !== other.disclosure

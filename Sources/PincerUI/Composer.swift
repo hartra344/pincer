@@ -27,6 +27,7 @@ struct Composer: View {
     #if DEBUG
     @Environment(\.composerEditTaskObserver) private var editTaskObserver
     #endif
+    @Environment(\.miniChat) private var miniChat
     @State private var importing = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var pickingPhotos = false
@@ -102,7 +103,7 @@ struct Composer: View {
                 self.attachMenu
                 self.textField(menuActive: !suggestions.isEmpty)
                 self.dictationButton
-                ContextMeter(chat: self.chat)
+                if self.miniChat == nil { ContextMeter(chat: self.chat) }
                 if self.chat.isRunning {
                     Button {
                         Task { await self.chat.abort() }
@@ -182,6 +183,9 @@ struct Composer: View {
         }
         #endif
         .dictationLifecycle(self.dictation, draft: self.chat.draft.text, chatKey: self.chat.sessionKey)
+        .onChange(of: self.miniChat != nil && self.dictation.phase == .requestingPermission) { _, shown in
+            self.miniChat?.permissionPrompt(shown)
+        }
         .task(id: self.isTypingCommand ? self.chat.sessionKey : nil) {
             guard self.isTypingCommand else { return }
             await self.gateway.loadCommands(sessionKey: self.chat.sessionKey, agentId: self.agentId)
@@ -359,6 +363,7 @@ struct Composer: View {
             text: self.$chat.draft.text,
             menuActive: menuActive,
             escapeActive: self.chat.replyTarget != nil || self.chat.editTarget != nil || self.dictation.isActive
+                || self.miniChat != nil
                 || ReadAloudController.shared.isActive,
             // Same gate as the Send button (plus accepting a suggestion), so a hardware Return never sends an empty draft.
             canSubmit: (self.canSend && !self.sendPending) || menuActive,
@@ -510,7 +515,9 @@ struct Composer: View {
             case .cancelEdit: self.chat.cancelEdit()
             case .cancelReply: self.chat.replyTarget = nil
             case .stopReadAloud: ReadAloudController.shared.stop()
-            case .dismissMenu, nil: return false
+            case .dismissMenu, nil:
+                guard let miniChat else { return false }
+                miniChat.dismiss()
             }
             return true
         }

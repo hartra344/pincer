@@ -126,6 +126,7 @@ struct TranscriptSettings: Equatable {
     var supportsMCPServers = false
     /// Names (and their transcript spellings) of the configured MCP servers; nil until the config has loaded.
     var mcpServerNames: Set<String>?
+    var hidesFooters = false
 
     @MainActor static func current(for context: TranscriptContext) -> TranscriptSettings {
         let animated = AvatarSettings.isEnabled
@@ -148,7 +149,8 @@ struct TranscriptSettings: Equatable {
             supportsMCPServers: context.gateway.canOpenMCPServers,
             mcpServerNames: context.gateway.settings.hasLoaded ? Set(context.gateway.mcp.servers.flatMap {
                 [$0.name, MCPToolName.safeServerName($0.name)]
-            }) : nil)
+            }) : nil,
+            hidesFooters: context.hidesFooters)
     }
 }
 

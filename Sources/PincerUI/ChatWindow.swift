@@ -21,6 +21,16 @@ extension EnvironmentValues {
     @Entry var isDetachedChatScene = false
 }
 
+/// Set for a chat in the menu bar's mini chat, which leaves out chrome that needs more room.
+struct MiniChatContext {
+    let dismiss: @MainActor () -> Void
+    let permissionPrompt: @MainActor (_ shown: Bool) -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var miniChat: MiniChatContext?
+}
+
 extension ChatWindowOpener {
     #if os(macOS)
     static func window(_ openWindow: OpenWindowAction) -> ChatWindowOpener {
