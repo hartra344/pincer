@@ -83,6 +83,8 @@ public final class AppModel {
     /// Open chat windows per chat (#48), see `ChatWindowRef.swift`.
     @ObservationIgnored var windowRefCounts: [ChatWindowRef: Int] = [:]
     @ObservationIgnored var legacyWindowRefCounts: [ChatWindowRef: Int] = [:]
+    /// The chat the menu bar's mini chat shows while it's open; see `setMiniChat(_:)`.
+    @ObservationIgnored var miniChat: ChatWindowRef?
     @ObservationIgnored var ownedChatWindows: [UUID: OwnedChatWindow] = [:]
     /// Set on iOS when the scene goes to `.background`. Connections stay open on background time
     /// (`connectionGrace`); device mode pauses its node connection only once that runs out (#1074).

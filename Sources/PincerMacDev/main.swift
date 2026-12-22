@@ -100,5 +100,12 @@ if let index = CommandLine.arguments.firstIndex(of: "--chat-switch-probe") {
     }
 }
 
+// `--mini-chat-probe` opens the menu bar's mini chat in the demo and times it. See MiniChatProbe.
+if CommandLine.arguments.contains("--mini-chat-probe") {
+    Task { @MainActor in
+        exit(await MiniChatProbe.run())
+    }
+}
+
 PincerMacApp.main()
 #endif

@@ -147,7 +147,7 @@ struct MenuBarLaunchLoopTests {
         let tripwire = Self.track { first = MenuBarInbox(app: app, now: Self.now) }
         let second = MenuBarInbox(app: app, now: Self.now)
         #expect(!tripwire.fired, "building the inbox changed state it reads")
-        #expect(first.gateways.map(\.title) == second.gateways.map(\.title) && first.badgeText == second.badgeText)
+        #expect(first.gateways.map(\.title) == second.gateways.map(\.title) && first.accessibilityLabel == second.accessibilityLabel)
 
         // Nothing the menu doesn't read changes either, including after queued work runs.
         let watched = Self.track { for gateway in app.gateways { Self.readAll(gateway) } }
@@ -275,13 +275,13 @@ struct MenuBarLaunchLoopTests {
         """#))!
         let input = MenuBarInbox.GatewayInput(name: "Home", state: .connected, approvals: [approval, forever], questions: [question])
         let at = { (seconds: Double) in MenuBarInbox.build([input], now: Self.now.addingTimeInterval(seconds)) }
-        #expect(at(0).needsYouCount == 3 && at(0).badgeText == "3")
-        #expect(at(31).needsYou.map(\.title) == ["Approve: pwd", "Question: Why?"] && at(31).badgeText == "2")
-        #expect(at(46).needsYou.map(\.title) == ["Approve: pwd"] && at(46).badgeText == "1")
+        #expect(at(0).needsYouCount == 3 && at(0).showsDot)
+        #expect(at(31).needsYou.map(\.title) == ["Approve: pwd", "Question: Why?"] && at(31).needsYouCount == 2)
+        #expect(at(46).needsYou.map(\.title) == ["Approve: pwd"] && at(46).needsYouCount == 1)
         let onlyExpiring = MenuBarInbox.GatewayInput(name: "Home", state: .connected, approvals: [approval], questions: [question])
         let later = MenuBarInbox.build([onlyExpiring], now: Self.now.addingTimeInterval(60))
         // needsYouCount drives the alert icon; at zero the plain icon and no badge.
-        #expect(later.needsYouCount == 0 && later.badgeText == nil && later.isCaughtUp)
+        #expect(later.needsYouCount == 0 && !later.showsDot && later.isCaughtUp)
     }
 
     /// The health level (Degraded) also depends on `now`: a heartbeat that stops arriving goes late.

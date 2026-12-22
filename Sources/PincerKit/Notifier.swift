@@ -31,6 +31,9 @@ public final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     package var clearTargetProbe: (@MainActor (Target) -> Void)?
     #endif
     public var appIsActive = true
+    /// The chat in the menu bar's mini chat while it's open. Its panel doesn't activate Pincer, so
+    /// this counts as on screen even while `appIsActive` is false.
+    public var panelTarget: Target?
     public var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "pincer.notifications") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "pincer.notifications") }
@@ -167,6 +170,11 @@ public final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         self.visible == target || self.windowVisible.contains(target)
     }
 
+    /// Whether the user is looking at the chat, so there's nothing to notify about.
+    func isWatching(_ target: Target) -> Bool {
+        self.panelTarget == target || (self.appIsActive && self.isShowing(target))
+    }
+
     /// In the background the push for the same event is on its way; posting too would double it.
     public func deferredToPush(_ gatewayId: UUID) -> Bool {
         !self.appIsActive && self.pushDelivers(gatewayId)
@@ -178,7 +186,7 @@ public final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let chat = prompt.sessionKey.flatMap { gateway.sessions[$0]?.title }
         let target = Target(gatewayId: gateway.id, sessionKey: prompt.sessionKey ?? "")
         // The open chat already shows the card.
-        if self.appIsActive, prompt.sessionKey != nil, self.isShowing(target) { return }
+        if prompt.sessionKey != nil, self.isWatching(target) { return }
         guard self.enabled else { return }
         self.advanceRefreshCursor(gateway.id, questionId: prompt.id)
         guard let center, let request = Self.questionRequest(prompt, gatewayId: gateway.id, agent: agent, chatTitle: chat)
@@ -246,7 +254,7 @@ public final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         guard self.enabled, !self.deferredToPush(target.gatewayId) else { return }
         self.advanceRefreshCursor(target.gatewayId, activityMs: activityMs)
         guard let center else { return }
-        if self.appIsActive, self.isShowing(target) { return }
+        if self.isWatching(target) { return }
         let dedupeKey = id.hasPrefix("reply:") ? "\(target.sessionKey)|\(body.prefix(80))" : id
         guard !self.recent.contains(id), !self.recent.contains(dedupeKey) else { return }
         self.recent.append(contentsOf: [id, dedupeKey])
