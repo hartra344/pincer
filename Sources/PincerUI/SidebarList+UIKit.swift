@@ -72,6 +72,7 @@ extension SidebarList: UIViewRepresentable {
 
             let header = UICollectionView.CellRegistration<SidebarHeaderListCell, String> { [weak self] cell, _, id in
                 guard let self, let header = self.headers[id] else { return }
+                cell.fill = SidebarHeaderLayout.sitsOnCard(header.section.kind) ? self.rowFill : nil
                 cell.configure(header, actions: self.actions)
             }
             let chat = UICollectionView.CellRegistration<SidebarChatListCell, String> { [weak self] cell, _, id in
@@ -174,6 +175,7 @@ extension SidebarList: UIViewRepresentable {
             for id in ids {
                 guard let path = dataSource.indexPath(for: id), let cell = view.cellForItem(at: path) else { continue }
                 if let header = self.headers[id], let cell = cell as? SidebarHeaderListCell {
+                    cell.fill = SidebarHeaderLayout.sitsOnCard(header.section.kind) ? self.rowFill : nil
                     cell.configure(header, actions: self.actions)
                 } else if let entry = self.entries[id], let cell = cell as? SidebarChatListCell {
                     cell.fill = self.rowFill
@@ -413,23 +415,37 @@ private extension UIColor {
 
 // MARK: Cells
 
-private final class SidebarChatListCell: UICollectionViewListCell {
-    private let chip = UIButton(configuration: .plain())
-    private let workingAvatar = SidebarWorkingAvatarView()
-    private let unreadDot = UIImageView(image: UIImage(systemName: "circle.fill"))
-    private let splitPaneIndicator = UIImageView(image: UIImage(systemName: "rectangle.split.2x1"))
-    private var onToggleThreads: (() -> Void)?
+/// A list row that swaps the stock gray card for `fill`. Chat rows and nested group rows share it,
+/// so every row on an agent's card matches. Pressed, selected, swiped and drop target rows keep
+/// the system's highlight.
+class SidebarCardListCell: UICollectionViewListCell {
     var fill: UIColor? {
         didSet { if fill != oldValue { self.setNeedsUpdateConfiguration() } }
     }
 
     override func updateConfiguration(using state: UICellConfigurationState) {
         super.updateConfiguration(using: state)
+        self.backgroundConfiguration = self.background(for: state)
+    }
+
+    func background(for state: UICellConfigurationState) -> UIBackgroundConfiguration {
         var background = self.defaultBackgroundConfiguration().updated(for: state)
-        if let fill, !state.isSelected, !state.isHighlighted, !state.isSwiped {
+        if let fill, !state.isSelected, !state.isHighlighted, !state.isSwiped, state.cellDropState != .targeted {
             background.backgroundColor = fill
         }
-        self.backgroundConfiguration = background
+        return background
+    }
+}
+
+private final class SidebarChatListCell: SidebarCardListCell {
+    private let chip = UIButton(configuration: .plain())
+    private let workingAvatar = SidebarWorkingAvatarView()
+    private let unreadDot = UIImageView(image: UIImage(systemName: "circle.fill"))
+    private let splitPaneIndicator = UIImageView(image: UIImage(systemName: "rectangle.split.2x1"))
+    private var onToggleThreads: (() -> Void)?
+
+    override func updateConfiguration(using state: UICellConfigurationState) {
+        super.updateConfiguration(using: state)
         self.workingAvatar.isEmphasized = state.isSelected || state.isHighlighted
     }
 
@@ -553,7 +569,7 @@ private final class SidebarChatListCell: UICollectionViewListCell {
     }
 }
 
-private final class SidebarHeaderListCell: UICollectionViewListCell {
+private final class SidebarHeaderListCell: SidebarCardListCell {
     private let badge = UILabel()
     private let add = UIButton(configuration: .plain())
     private var onAdd: (() -> Void)?

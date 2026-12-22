@@ -111,6 +111,8 @@ func runDemoSidebarHierarchy() async {
             if case let .agentGroup(agent, _) = sub.kind { return agent == section.agentId }
             return false
         }, "sidebar hierarchy: \(section.id) subsections belong to that agent")
+        check(!SidebarHeaderLayout.sitsOnCard(section.kind) && section.subsections.allSatisfy { SidebarHeaderLayout.sitsOnCard($0.kind) },
+              "sidebar hierarchy: \(section.id)'s groups take its card's color, its title doesn't")
     }
 
     // The top of the list (Claw, Scout) shows a nested tree above the fold.
