@@ -196,6 +196,23 @@ struct ChatAgentAvatar: View {
     }
 }
 
+/// The agent at the size chat headers show it, filling a square of `size`. A round avatar fills its
+/// square where a pet doesn't, so it's drawn smaller to keep the same presence and clear the edges.
+struct ChatHeaderAgent: View {
+    let chat: ChatStore
+    let agent: AgentSummary
+    let size: CGFloat
+    var alignment = Alignment.center
+    var announces = true
+    @AppStorage(AvatarSettings.animatedKey) private var isAnimated = true
+
+    var body: some View {
+        ChatAgentAvatar(chat: self.chat, agent: self.agent, size: self.isAnimated ? self.size : (self.size * 0.84).rounded(),
+                        announces: self.announces)
+            .frame(width: self.size, height: self.size, alignment: self.alignment)
+    }
+}
+
 private struct ChatAgentAvatarContent: View, Equatable {
     let signals: AvatarSignals
     let agent: AgentSummary
@@ -233,7 +250,8 @@ private struct ChatAgentAvatarContent: View, Equatable {
     }
 }
 
-/// The selected chat's agent, animated, beside the title. Nothing when animated avatars are off.
+/// The selected chat's agent, animated, beside the title on a regular-width iPad. Nothing when
+/// animated avatars are off, or in an empty chat, whose pet is in its greeting.
 struct ChatHeaderAvatar: View {
     @Environment(GatewayStore.self) private var gateway
     @Environment(\.chatWindowKey) private var windowKey
@@ -246,10 +264,13 @@ struct ChatHeaderAvatar: View {
             // stable container. If the toolbar item's root view took the `.id`, macOS would remove
             // and re-add the item on every chat switch and redraw every toolbar button, the
             // sidebar's included (#262). `ToolbarStabilityCheck` guards this.
+            let chat = self.gateway.chat(for: key)
             ZStack {
                 // The chat already exists: the detail view made it for this key.
-                ChatAgentAvatar(chat: self.gateway.chat(for: key), agent: self.gateway.agent(agentId), size: 26, announces: true)
-                    .id(key)
+                if !chat.isBlank {
+                    ChatAgentAvatar(chat: chat, agent: self.gateway.agent(agentId), size: 26, announces: true)
+                        .id(key)
+                }
             }
             .frame(width: 26, height: 26)
         }

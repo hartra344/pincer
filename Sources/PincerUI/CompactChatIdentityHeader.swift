@@ -8,10 +8,11 @@ struct CompactChatIdentityHeader: View {
     let gateway: GatewayStore
     let key: String
     let row: SessionRow?
-    @AppStorage(ChatHeaderAvatarSize.defaultsKey) private var avatarSizePreference = ChatHeaderAvatarSize.small.rawValue
+    @AppStorage(ChatHeaderAvatarSize.defaultsKey) private var avatarSizePreference = ChatHeaderAvatarSize.standard.rawValue
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.appTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     #if DEBUG
     @Environment(\.compactChatHeaderGeometryProbe) private var geometryProbe
     #endif
@@ -25,12 +26,11 @@ struct CompactChatIdentityHeader: View {
 
     private var reservedHeight: CGFloat {
         CGFloat(CompactChatHeaderLayout.reservation(measuredTitleHeight: Double(self.measuredTitleHeight),
-                                                   scaledTitleAllowance: Double(self.titleLineAllowance), size: self.selectedSize))
+                                                   scaledTitleAllowance: Double(self.titleLineAllowance), size: self.selectedSize,
+                                                   isGreeting: self.chat.isBlank))
     }
 
-    private var agent: AgentSummary {
-        self.gateway.agent(self.row?.agentId ?? SessionKey.agentId(from: self.key) ?? "main")
-    }
+    private var chat: ChatStore { self.gateway.chat(for: self.key) }
 
     var body: some View {
         Color.clear
@@ -49,45 +49,108 @@ struct CompactChatIdentityHeader: View {
                 }
             }
             .overlay(alignment: .top) {
-                VStack(spacing: 4) {
-                    ChatAgentAvatar(chat: self.gateway.chat(for: self.key), agent: self.agent,
-                                    size: self.selectedAvatarSize, announces: true)
-                        .id(self.key)
-                        .frame(width: self.selectedAvatarSize, height: self.selectedAvatarSize)
-                        .accessibilityIdentifier("compact-chat-header-avatar")
-                        #if DEBUG
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                            self.geometryProbe?.report(.avatar, $0)
-                        }
-                        #endif
-                    Text(chatTitle(self.gateway, key: self.key, row: self.row))
-                        .font(.headline)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .glassSurface(in: Capsule())
-                        .frame(maxWidth: 240)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("compact-chat-header-title")
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                            if self.measuredTitleHeight != height { self.measuredTitleHeight = height }
-                        }
-                        #if DEBUG
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                            self.geometryProbe?.report(.title, $0)
-                        }
-                        #endif
+                VStack(spacing: -CGFloat(CompactChatHeaderLayout.perch)) {
+                    // An empty chat's pet is in its greeting.
+                    if !self.chat.isBlank {
+                        self.pet
+                            // Its feet rest on the names' capsule, rather than behind the glass.
+                            .zIndex(1)
+                            .transition(.scale(scale: 0.5, anchor: .bottom).combined(with: .opacity))
+                    }
+                    self.title
                 }
                 .frame(maxWidth: .infinity)
                 .offset(y: -Self.navigationOverlap)
                 .allowsHitTesting(false)
+            }
+            .animation(.snappy, value: self.chat.isBlank)
+            // Another chat's header is shown as it is, not animated into.
+            .transaction(value: self.key) {
+                $0.animation = nil
+                $0.disablesAnimations = true
             }
             #if DEBUG
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
                 self.geometryProbe?.report(.reservation, $0)
             }
             #endif
+    }
+
+    private var pet: some View {
+        ChatHeaderAgent(chat: self.chat, agent: self.gateway.chatAgent(key: self.key, row: self.row),
+                        size: self.selectedAvatarSize, alignment: .top)
+            .id(self.key)
+            .accessibilityIdentifier("compact-chat-header-avatar")
+            #if DEBUG
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                self.geometryProbe?.report(.avatar, $0)
+            }
+            #endif
+    }
+
+    /// One line under a perched pet. On its own in an empty chat, or in very large text, the names stack.
+    private var title: some View {
+        let names = ChatIdentity(gateway: self.gateway, key: self.key, row: self.row)
+        let isStacked = self.chat.isBlank || self.typeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(PerchedNamesLayout(spacing: 7))
+        return layout {
+            Text(names.agentName)
+                .font(.headline)
+            if let chatName = names.chatName {
+                Text(chatName)
+                    .font(self.chat.isBlank ? .footnote : .subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 16)
+        .padding(.vertical, isStacked ? 5 : CGFloat(CompactChatHeaderLayout.titlePadding))
+        .glassSurface(in: Capsule())
+        // Level with the buttons, an empty chat's has less room.
+        .frame(maxWidth: self.chat.isBlank ? 210 : 320)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("compact-chat-header-title")
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if self.measuredTitleHeight != height { self.measuredTitleHeight = height }
+        }
+        #if DEBUG
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+            self.geometryProbe?.report(.title, $0)
+        }
+        #endif
+    }
+}
+
+/// The agent's name then the chat's, on one line shared by `CompactChatHeaderLayout.nameWidths`.
+private struct PerchedNamesLayout: Layout {
+    let spacing: CGFloat
+
+    private func widths(_ proposal: ProposedViewSize, _ subviews: Subviews) -> [CGFloat] {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width.rounded(.up) }
+        guard ideal.count == 2 else { return ideal.map { min($0, proposal.width ?? $0) } }
+        let available = Double(max(0, (proposal.width ?? .infinity) - self.spacing))
+        let shared = CompactChatHeaderLayout.nameWidths(available: available, agent: Double(ideal[0]), chat: Double(ideal[1]))
+        return [CGFloat(shared.agent), CGFloat(shared.chat)]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let widths = self.widths(proposal, subviews)
+        let heights = zip(subviews, widths).map { $0.sizeThatFits(.init(width: $1, height: nil)).height }
+        return CGSize(width: widths.reduce(0, +) + self.spacing * CGFloat(max(0, widths.count - 1)), height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = self.widths(ProposedViewSize(width: bounds.width, height: nil), subviews)
+        let sizes = zip(subviews, widths).map { ProposedViewSize(width: $1, height: $0.sizeThatFits(.init(width: $1, height: nil)).height) }
+        // On one baseline, since the chat's name is smaller.
+        let baselines = zip(subviews, sizes).map { $0.dimensions(in: $1)[.firstTextBaseline] }
+        let baseline = baselines.max() ?? 0
+        var x = bounds.minX
+        for (index, subview) in subviews.enumerated() {
+            subview.place(at: CGPoint(x: x, y: bounds.minY + baseline - baselines[index]), proposal: sizes[index])
+            x += widths[index] + self.spacing
+        }
     }
 }
 

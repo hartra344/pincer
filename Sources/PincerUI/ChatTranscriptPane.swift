@@ -122,13 +122,9 @@ struct TranscriptPane: View {
             .ignoresSafeArea(.container, edges: [.top, .bottom])
             #endif
         } else if self.chat.entries.isEmpty {
-            ContentUnavailableView {
-                Label(L("Say hello to \(self.agent.name)"), systemImage: "bubble.left.and.bubble.right")
-            } description: {
-                Text("Messages you send here go straight to your Gateway as the owner.", bundle: .module)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .onAppear { self.bottomState.reset() }
+            ChatGreeting(chat: self.chat, agent: self.agent, bottomInset: self.bottomInset)
+                .onAppear { self.bottomState.reset() }
+                .transition(.opacity)
         } else {
             TranscriptList(
                 rows: TranscriptRow.rows(for: self.chat),

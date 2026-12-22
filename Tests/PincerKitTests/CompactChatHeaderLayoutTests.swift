@@ -6,10 +6,10 @@ struct CompactChatHeaderLayoutTests {
     @Test func devicePreferenceDefaultsNormalizesWithoutWritingAndPersistsChoice() {
         let scratch = ScratchDefaults()
         defer { scratch.remove() }
-        #expect(ChatHeaderAvatarSize.load(from: scratch.defaults) == .small)
+        #expect(ChatHeaderAvatarSize.load(from: scratch.defaults) == .large)
         #expect(scratch.defaults.object(forKey: ChatHeaderAvatarSize.defaultsKey) == nil)
         scratch.defaults.set("future-size", forKey: ChatHeaderAvatarSize.defaultsKey)
-        #expect(ChatHeaderAvatarSize.load(from: scratch.defaults) == .small)
+        #expect(ChatHeaderAvatarSize.load(from: scratch.defaults) == .large)
         #expect(scratch.defaults.string(forKey: ChatHeaderAvatarSize.defaultsKey) == "future-size")
         for size in ChatHeaderAvatarSize.allCases {
             scratch.defaults.set(size.rawValue, forKey: ChatHeaderAvatarSize.defaultsKey)
@@ -17,23 +17,38 @@ struct CompactChatHeaderLayoutTests {
             let base = CompactChatHeaderLayout.reservation(measuredTitleHeight: 32, scaledTitleAllowance: 22, size: size)
             let grown = CompactChatHeaderLayout.reservation(measuredTitleHeight: 100, scaledTitleAllowance: 48, size: size)
             #expect(base == size.minimumReservation && grown > base)
-            #expect(size.avatarSize + 4 + 100 - CompactChatHeaderLayout.navigationOverlap <= grown)
+            #expect(CompactChatHeaderLayout.titleTop(size: size) + 100 - CompactChatHeaderLayout.navigationOverlap <= grown)
         }
     }
-    @Test func defaultGeometryIsCompactAndFinishedTitleCanGrowThenShrink() {
-        #expect(CompactChatHeaderLayout.avatarSize == 48)
+    @Test func defaultGeometryPerchesALargePetAndFinishedTitleCanGrowThenShrink() {
+        #expect(CompactChatHeaderLayout.avatarSize == 64)
+        #expect(CompactChatHeaderLayout.titleTop(size: .large) == 54, "The pet sits on the pill rather than above it")
         let ordinary = CompactChatHeaderLayout.reservation(measuredTitleHeight: 32, scaledTitleAllowance: 22)
         let accessible = CompactChatHeaderLayout.reservation(measuredTitleHeight: 76, scaledTitleAllowance: 48)
-        #expect(ordinary == 44 && accessible > ordinary)
+        #expect(ordinary == 46 && accessible > ordinary)
         #expect(CompactChatHeaderLayout.minimumReservation == ordinary)
-        #expect(CompactChatHeaderLayout.avatarSize + 4 + 76 - CompactChatHeaderLayout.navigationOverlap <= accessible)
+        #expect(CompactChatHeaderLayout.titleTop(size: .large) + 76 - CompactChatHeaderLayout.navigationOverlap <= accessible)
         #expect(CompactChatHeaderLayout.reservation(measuredTitleHeight: 32, scaledTitleAllowance: 22) == ordinary)
         #expect(CompactChatHeaderLayout.reservation(measuredTitleHeight: .nan, scaledTitleAllowance: .infinity).isFinite)
+    }
+    @Test func emptyChatReservesOnlyWhatItsPillNeeds() {
+        let one = CompactChatHeaderLayout.reservation(measuredTitleHeight: 49, scaledTitleAllowance: 22, isGreeting: true)
+        #expect(one == CompactChatHeaderLayout.greetingReservation && one < CompactChatHeaderLayout.minimumReservation)
+        #expect(CompactChatHeaderLayout.reservation(measuredTitleHeight: 100, scaledTitleAllowance: 48, isGreeting: true) == 56)
+    }
+    @Test func longNamesShareTheLineAndTheAgentsGivesWayFirst() {
+        #expect(CompactChatHeaderLayout.nameWidths(available: 280, agent: 40, chat: 60) == (40, 60))
+        // The agent's name shrinks and the chat's stays whole while it fits its share.
+        #expect(CompactChatHeaderLayout.nameWidths(available: 280, agent: 260, chat: 60) == (220, 60))
+        // A long chat's name takes what a short agent's leaves, and two long ones split the line.
+        #expect(CompactChatHeaderLayout.nameWidths(available: 280, agent: 40, chat: 400) == (40, 240))
+        #expect(CompactChatHeaderLayout.nameWidths(available: 280, agent: 260, chat: 400) == (168, 112))
+        #expect(CompactChatHeaderLayout.nameWidths(available: 0, agent: 40, chat: 40) == (0, 0))
     }
     @Test func reduceTransparencyUsesOpaqueBackdropWithoutFade() {
         #expect(CompactChatHeaderLayout.backdrop(reduceTransparency: false) == .graduatedMaterial)
         #expect(CompactChatHeaderLayout.backdrop(reduceTransparency: true) == .opaque)
-        #expect(CompactChatHeaderLayout.reservation(measuredTitleHeight: 32, scaledTitleAllowance: 22) == 44)
+        #expect(CompactChatHeaderLayout.reservation(measuredTitleHeight: 32, scaledTitleAllowance: 22) == 46)
         #expect(CompactChatHeaderLayout.navigationOverlap == 44)
     }
     @Test func graduatedFadeIsEasedMonotonicAndReachesPastTheOldBand() {
@@ -59,12 +74,13 @@ struct CompactChatHeaderLayoutTests {
             let depth = CompactChatHeaderLayout.backdropDepth(reservation: reservation)
             let blur = CompactChatHeaderLayout.blurRamp(reservation: reservation)
             let wash = CompactChatHeaderLayout.washRamp(size: size)
-            let pillTop = size.avatarSize + 4
+            let pillTop = CompactChatHeaderLayout.titleTop(size: size)
             #expect(depth == CompactChatHeaderLayout.navigationOverlap + reservation + 40 && blur.end == depth)
             #expect(blur.start < pillTop && blur.length == 88)
             // The wash holds to the avatar's bottom, then fades out across the pill, before the blur does.
             #expect(wash.start == size.avatarSize && wash.end > pillTop && wash.end <= blur.end)
-            let progressiveAtPill = (pillTop - CompactChatHeaderLayout.progressiveRamp.start) / CompactChatHeaderLayout.progressiveRamp.length
+            // By the pill's text, which starts half a line down.
+            let progressiveAtPill = (pillTop + 16 - CompactChatHeaderLayout.progressiveRamp.start) / CompactChatHeaderLayout.progressiveRamp.length
             #expect(CompactChatHeaderLayout.fadeOpacity(at: progressiveAtPill) < 0.01 && CompactChatHeaderLayout.progressiveRamp.end < wash.end)
         }
         let progressive = CompactChatHeaderLayout.progressiveRamp

@@ -90,12 +90,44 @@ struct ChatPaneHeader: View {
     let handles: ChatPaneHandles
     @Environment(\.chatChromeActions) private var actions
     @Environment(\.openChatWindow) private var openChatWindow
+    #if os(iOS)
     @AppStorage(AvatarSettings.animatedKey) private var avatarsEnabled = true
+    #endif
 
     var body: some View {
         let row = self.gateway.sessions[self.key]
-        let agent = self.gateway.agent(row?.agentId ?? SessionKey.agentId(from: self.key) ?? "main")
-        HStack(spacing: Theme.Spacing.md) {
+        self.header(row: row)
+            .modifier(PortalsTracking(key: self.key))
+            // Marks the side menu commands act on (#404).
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(.tint)
+                    .frame(height: 2)
+                    .opacity(self.isFocused ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { self.focus() })
+            .onChange(of: row?.title, initial: true) { _, title in
+                if let title { self.gateway.rememberTitle(title, for: self.key) }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(self.side == .split ? L("Split view chat") : L("Main chat"))
+            .accessibilityAddTraits(self.isFocused ? .isSelected : [])
+    }
+
+    #if os(macOS)
+    private func header(row: SessionRow?) -> some View {
+        ChatNameplate(gateway: self.gateway, key: self.key, row: row, placement: .side, announces: self.side == .main,
+                      besideToolbar: self.side == .main, dimmed: !self.isFocused) {
+            HStack(spacing: Theme.Spacing.md) { self.controls(row: row) }
+                .buttonStyle(.borderless)
+        }
+    }
+    #else
+    private func header(row: SessionRow?) -> some View {
+        let agent = self.gateway.chatAgent(key: self.key, row: row)
+        return HStack(spacing: Theme.Spacing.md) {
             if self.avatarsEnabled {
                 ZStack {
                     ChatAgentAvatar(chat: self.gateway.chat(for: self.key), agent: agent, size: 22, announces: self.side == .main)
@@ -115,72 +147,12 @@ struct ChatPaneHeader: View {
             }
             .layoutPriority(-1)
             Spacer(minLength: Theme.Spacing.md)
-            BranchHeaderChipView(chat: self.gateway.chat(for: self.key))
-                .controlSize(.small)
-            if let row {
-                ModelPicker(row: row)
-                    .controlSize(.small)
-                ThinkingLevelPicker(row: row)
-                    .controlSize(.small)
-            }
-            if let actions {
-                RunsToolbarButton(isPresented: actions.showRuns, isCompact: false, sessionKey: self.key, isFocused: self.isFocused) { self.focus() }
-                    .labelStyle(.iconOnly)
-                BrowserToolbarButton(isPresented: actions.showWorkspace, isCompact: false, isFocused: self.isFocused) { self.focus() }
-                    .labelStyle(.iconOnly)
-                PortalsToolbarButton(isPresented: actions.showPortals, isCompact: false, sessionKey: self.key, isFocused: self.isFocused) { self.focus() }
-                    .labelStyle(.iconOnly)
-                AssetsToolbarButton(isPresented: actions.showAssets, isCompact: false, isFocused: self.isFocused) { self.focus() }
-                    .labelStyle(.iconOnly)
-                ChatSessionMenu(showRuns: actions.showRuns, showWorkspace: actions.showWorkspace, showPortals: actions.showPortals, showAssets: actions.showAssets, toolsInspector: actions.toolsInspector, row: row, handles: self.handles) {
-                    self.focus()
-                }
-                .labelStyle(.iconOnly)
-                .menuIndicator(.hidden)
-                .fixedSize()
-            }
-            if self.side == .split {
-                Group {
-                    Button(L("Swap Chats"), systemImage: "arrow.left.arrow.right") { self.gateway.swapSplit() }
-                        .help(L("Swap Chats"))
-                    if self.openChatWindow.isAvailable {
-                        Button(L("Open in New Window"), systemImage: "macwindow.badge.plus") {
-                            self.openChatWindow(self.gateway, key: self.key)
-                            self.gateway.closeSplit()
-                        }
-                        .help(L("Open in New Window"))
-                    }
-                    Button(L("Close Split View"), systemImage: "xmark") { self.gateway.closeSplit() }
-                        .help(L("Close Split View"))
-                }
-                .labelStyle(.iconOnly)
-            }
+            self.controls(row: row)
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, Theme.Spacing.lg)
         .padding(.vertical, Theme.Spacing.sm)
         .frame(minHeight: 44)
-        .modifier(PortalsTracking(key: self.key))
-        // Marks the side menu commands act on (#404).
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(.tint)
-                .frame(height: 2)
-                .opacity(self.isFocused ? 1 : 0)
-                .accessibilityHidden(true)
-        }
-        .contentShape(Rectangle())
-        .simultaneousGesture(TapGesture().onEnded { self.focus() })
-        .onChange(of: row?.title, initial: true) { _, title in
-            if let title { self.gateway.rememberTitle(title, for: self.key) }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(self.side == .split ? L("Split view chat") : L("Main chat"))
-        .accessibilityAddTraits(self.isFocused ? .isSelected : [])
-    }
-
-    private func focus() {
-        self.gateway.splitPaneFocused = self.side == .split
     }
 
     private func subtitle(row: SessionRow?, agent: AgentSummary) -> String {
@@ -191,5 +163,53 @@ struct ChatPaneHeader: View {
             parts.append(L("via \(origin)"))
         }
         return parts.joined(separator: " · ")
+    }
+    #endif
+
+    @ViewBuilder private func controls(row: SessionRow?) -> some View {
+        BranchHeaderChipView(chat: self.gateway.chat(for: self.key))
+            .controlSize(.small)
+        if let row {
+            ModelPicker(row: row)
+                .controlSize(.small)
+            ThinkingLevelPicker(row: row)
+                .controlSize(.small)
+        }
+        if let actions {
+            RunsToolbarButton(isPresented: actions.showRuns, isCompact: false, sessionKey: self.key, isFocused: self.isFocused) { self.focus() }
+                .labelStyle(.iconOnly)
+            BrowserToolbarButton(isPresented: actions.showWorkspace, isCompact: false, isFocused: self.isFocused) { self.focus() }
+                .labelStyle(.iconOnly)
+            PortalsToolbarButton(isPresented: actions.showPortals, isCompact: false, sessionKey: self.key, isFocused: self.isFocused) { self.focus() }
+                .labelStyle(.iconOnly)
+            AssetsToolbarButton(isPresented: actions.showAssets, isCompact: false, isFocused: self.isFocused) { self.focus() }
+                .labelStyle(.iconOnly)
+            ChatSessionMenu(showRuns: actions.showRuns, showWorkspace: actions.showWorkspace, showPortals: actions.showPortals, showAssets: actions.showAssets, toolsInspector: actions.toolsInspector, row: row, handles: self.handles) {
+                self.focus()
+            }
+            .labelStyle(.iconOnly)
+            .menuIndicator(.hidden)
+            .fixedSize()
+        }
+        if self.side == .split {
+            Group {
+                Button(L("Swap Chats"), systemImage: "arrow.left.arrow.right") { self.gateway.swapSplit() }
+                    .help(L("Swap Chats"))
+                if self.openChatWindow.isAvailable {
+                    Button(L("Open in New Window"), systemImage: "macwindow.badge.plus") {
+                        self.openChatWindow(self.gateway, key: self.key)
+                        self.gateway.closeSplit()
+                    }
+                    .help(L("Open in New Window"))
+                }
+                Button(L("Close Split View"), systemImage: "xmark") { self.gateway.closeSplit() }
+                    .help(L("Close Split View"))
+            }
+            .labelStyle(.iconOnly)
+        }
+    }
+
+    private func focus() {
+        self.gateway.splitPaneFocused = self.side == .split
     }
 }

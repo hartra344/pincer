@@ -1,16 +1,34 @@
 /// Geometry and backdrop policy consumed by the compact iOS identity header.
 package enum CompactChatHeaderLayout {
-    package static let avatarSize = ChatHeaderAvatarSize.small.avatarSize
-    package static let minimumReservation = ChatHeaderAvatarSize.small.minimumReservation
+    package static let avatarSize = ChatHeaderAvatarSize.standard.avatarSize
+    package static let minimumReservation = ChatHeaderAvatarSize.standard.minimumReservation
     package static let navigationOverlap: Double = 44
+    /// How far the pet sits down onto the name's pill.
+    package static let perch: Double = 10
+    package static let titlePadding: Double = 7
+    /// An empty chat's pet is in its greeting, so its header is only the pill, level with the buttons.
+    package static let greetingReservation: Double = 12
     package enum Backdrop: Sendable { case graduatedMaterial, opaque }
     package static func backdrop(reduceTransparency: Bool) -> Backdrop {
         reduceTransparency ? .opaque : .graduatedMaterial
     }
-    package static func reservation(measuredTitleHeight: Double, scaledTitleAllowance: Double, size: ChatHeaderAvatarSize = .small) -> Double {
+    package static func reservation(measuredTitleHeight: Double, scaledTitleAllowance: Double, size: ChatHeaderAvatarSize = .standard,
+                                    isGreeting: Bool = false) -> Double {
         let measured = measuredTitleHeight.isFinite ? max(0, measuredTitleHeight) : 0
+        if isGreeting { return max(greetingReservation, measured - navigationOverlap) }
         let allowance = scaledTitleAllowance.isFinite ? max(0, scaledTitleAllowance) : 22
-        return max(size.minimumReservation, size.avatarSize + 4 + max(measured, allowance + 12) - navigationOverlap)
+        return max(size.minimumReservation, titleTop(size: size) + max(measured, allowance + titlePadding * 2) - navigationOverlap)
+    }
+
+    /// The pill's top edge, below the chrome top.
+    package static func titleTop(size: ChatHeaderAvatarSize) -> Double { size.avatarSize - perch }
+
+    /// Splits one line between the agent's name and the chat's. The agent's gives way first, down to
+    /// what leaves the chat's two fifths of the line, so neither ever disappears.
+    package static func nameWidths(available: Double, agent: Double, chat: Double) -> (agent: Double, chat: Double) {
+        guard agent + chat > available else { return (agent, chat) }
+        let chatWidth = min(chat, max(available * 0.4, available - agent))
+        return (max(0, available - chatWidth), chatWidth)
     }
 
     // MARK: Graduated backdrop (#1097)
@@ -66,7 +84,7 @@ package enum CompactChatHeaderLayout {
         return FadeRamp(start: end - fadeHeight, end: end)
     }
 
-    package static func washRamp(size: ChatHeaderAvatarSize = .small) -> FadeRamp {
+    package static func washRamp(size: ChatHeaderAvatarSize = .standard) -> FadeRamp {
         FadeRamp(start: size.avatarSize, end: size.avatarSize + washFadeLength)
     }
 

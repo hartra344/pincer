@@ -107,7 +107,8 @@ private struct CompactChatChromeToolbarTests {
             controller.view.layoutIfNeeded()
             return self.navigationBars(in: window, controller: controller)
                 .contains { $0.bounds.width > 0 && $0.topItem != nil }
-                && host.geometry.frames.count == 3 && host.geometry.frames.values.allSatisfy { $0.width > 0 && $0.height > 0 }
+                // An empty chat's pet is in its greeting, not its header.
+                && host.geometry.frames.count >= (gateway.chat(for: key).isBlank ? 2 : 3) && host.geometry.frames.values.allSatisfy { $0.width > 0 && $0.height > 0 }
         }
         self.diagnose(window, controller: controller)
         try #require(ready, "actual NavigationStack must install its native compact navigation bar")

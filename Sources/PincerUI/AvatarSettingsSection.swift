@@ -61,7 +61,7 @@ struct AvatarSettingsSection: View {
 #if os(iOS)
 /// Shares the device-local storage key with the actual compact header.
 struct ChatHeaderAvatarSizePicker: View {
-    @AppStorage(ChatHeaderAvatarSize.defaultsKey) private var size = ChatHeaderAvatarSize.small.rawValue
+    @AppStorage(ChatHeaderAvatarSize.defaultsKey) private var size = ChatHeaderAvatarSize.standard.rawValue
     var body: some View {
         Picker(L("Chat header avatar"), selection: Binding(
             get: { ChatHeaderAvatarSize(normalizing: self.size).rawValue }, set: { self.size = $0 })) {

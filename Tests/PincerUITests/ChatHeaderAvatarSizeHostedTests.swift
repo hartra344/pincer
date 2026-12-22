@@ -53,13 +53,15 @@ extension TranscriptUIKitHostedTests {
         #expect(control.titleForSegment(at: 0) == "Small" && control.titleForSegment(at: 1) == "Large")
         phase(.defaultGeometry, ready: control.window != nil)
         try #require(await eventually(timeout: .seconds(15)) {
-            host.geometry.frames[.avatar]?.width == 48 && host.geometry.frames[.reservation]?.height == 44
-        }, "An unset preference renders the actual default Small header")
-        #expect(control.selectedSegmentIndex == 0)
+            host.geometry.frames[.avatar]?.width == 64 && abs((host.geometry.frames[.reservation]?.height ?? 0) - 46) < 1
+        }, "An unset preference renders the actual default Large header")
+        #expect(control.selectedSegmentIndex == 1)
         // AppStorage's default need not be written when reselecting the already selected
-        // segment. Drive three actual changes instead, requiring persistence each time.
-        for (index, raw, size, reserve) in [(1, "large", CGFloat(64), CGFloat(60)), (0, "small", 48, 44), (1, "large", 64, 60)] {
-            phase(index == 0 ? .small : (reserve == 60 && scratch.defaults.string(forKey: ChatHeaderAvatarSize.defaultsKey) == "small" ? .largeAgain : .largeFirst))
+        // segment. Drive actual changes instead, requiring persistence each time.
+        var diagnosedLarge = false
+        for (index, raw, size, reserve) in [(0, "small", CGFloat(48), CGFloat(30)), (1, "large", 64, 46), (0, "small", 48, 30), (1, "large", 64, 46)] {
+            phase(index == 0 ? .small : diagnosedLarge ? .largeAgain : .largeFirst)
+            if index == 1 { diagnosedLarge = true }
             control.selectedSegmentIndex = index
             // The package XCTest process has no UIApplication dispatcher. Invoke the
             // actual SwiftUI-registered native selector, as existing field fixtures do.
@@ -82,7 +84,7 @@ extension TranscriptUIKitHostedTests {
             let title = try #require(host.geometry.frames[.title])
             let reservation = try #require(host.geometry.frames[.reservation])
             #expect(abs(avatar.height - size) < 1 && abs(avatar.midX - 195) < 1)
-            #expect(title.minY >= avatar.maxY && title.maxY <= reservation.maxY + 1)
+            #expect(abs(avatar.maxY - title.minY - 10) < 1 && title.maxY <= reservation.maxY + 1)
         }
         phase(.accessibilityGeometry, width: Double(host.geometry.frames[.avatar]?.width ?? 0), height: Double(host.geometry.frames[.reservation]?.height ?? 0))
         var content = host.controller.rootView

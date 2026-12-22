@@ -57,6 +57,7 @@ struct ChatInspectorChrome: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var isCompact: Bool { self.sizeClass == .compact }
     #else
+    @Environment(\.nameplateRoom) private var nameplateRoom
     private let isCompact = false
     #endif
 
@@ -71,6 +72,8 @@ struct ChatInspectorChrome: ViewModifier {
             .modifier(PortalsTracking(key: self.tracksPortals ? self.gateway.portalChatKey(window: self.windowKey) : nil))
             .toolbar {
                 #if os(macOS)
+                // First, so its flexible space comes before every button.
+                if let nameplateRoom { NameplateToolbarItems(room: nameplateRoom) }
                 ToolbarItem(placement: .primaryAction) {
                     if self.showsToolbarButton { RunsToolbarButton(isPresented: self.guarded.isShowing(.runs), isCompact: self.isCompact) }
                 }

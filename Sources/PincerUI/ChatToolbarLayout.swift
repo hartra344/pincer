@@ -7,19 +7,27 @@ enum ChatToolbarLayout {
     /// its provider prefix and version suffix both stay readable; the full name stays in the help
     /// tag and the accessibility value.
     static let modelLabelMaxWidth: CGFloat = 180
+    /// In a narrow split view side, which also has the agent's pet.
+    static let tightModelLabelMaxWidth: CGFloat = 84
     static let modelLabelTruncation: Text.TruncationMode = .middle
+}
+
+extension EnvironmentValues {
+    /// Whether the chat header's controls should shorten their labels.
+    @Entry var chatHeaderIsTight = false
 }
 
 /// The model picker's header label: a bounded title that truncates instead of crowding the header (#1088).
 struct ModelPickerLabel: View {
     let title: String
+    @Environment(\.chatHeaderIsTight) private var isTight
 
     var body: some View {
         Label {
             Text(self.title)
                 .lineLimit(1)
                 .truncationMode(ChatToolbarLayout.modelLabelTruncation)
-                .frame(maxWidth: ChatToolbarLayout.modelLabelMaxWidth)
+                .frame(maxWidth: self.isTight ? ChatToolbarLayout.tightModelLabelMaxWidth : ChatToolbarLayout.modelLabelMaxWidth)
         } icon: {
             Image(systemName: "cpu")
         }
