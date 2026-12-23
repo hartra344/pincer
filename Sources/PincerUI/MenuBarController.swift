@@ -12,10 +12,12 @@ import SwiftUI
 final class MenuBarController: NSObject, NSWindowDelegate {
     static let shared = MenuBarController()
 
-    let settings = MenuBarSettings()
+    let settings: MenuBarSettings
+    private let makeStatusItem: () -> NSStatusItem
     private var app: AppModel?
     private var launched = false
     private(set) var statusItem: NSStatusItem?
+    private var isInserting = false
     private var visibility: NSKeyValueObservation?
     /// What the button shows now, so an unchanged inbox writes nothing.
     private var shown: MenuBarIcon?
@@ -30,6 +32,15 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     /// When losing focus closed the panel, so the click that caused it doesn't reopen it.
     private var closedByFocus: TimeInterval = 0
 
+    init(settings: MenuBarSettings = MenuBarSettings(),
+         makeStatusItem: @escaping () -> NSStatusItem = {
+             NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+         }) {
+        self.settings = settings
+        self.makeStatusItem = makeStatusItem
+        super.init()
+    }
+
     func install(app: AppModel) {
         guard self.app == nil else { return }
         self.app = app
@@ -41,8 +52,8 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         guard !self.launched, self.app != nil else { return }
         self.launched = true
         NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { MenuBarController.shared.applySetting() }
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applySetting() }
         }
         self.applySetting()
     }
@@ -50,15 +61,24 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     // MARK: Status item
 
     /// Runs on every defaults change, so it does nothing unless this setting changed.
+    ///
+    /// Creating the item can change defaults before there is an item to store: AppKit restores the
+    /// visibility saved for its default name, which `MenuBarExtra` in earlier versions left hidden.
+    /// Handling that change would create another item, and so on until the stack overflows.
     private func applySetting() {
+        guard !self.isInserting else { return }
         let enabled = self.settings.isEnabled
         guard enabled != (self.statusItem != nil) else { return }
-        enabled ? self.insert() : self.remove()
+        guard enabled else { return self.remove() }
+        self.isInserting = true
+        self.insert()
+        self.isInserting = false
+        // Turned off meanwhile.
+        if !self.settings.isEnabled { self.remove() }
     }
 
     private func insert() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        // First, since AppKit saves the item's state in the defaults `applySetting` watches (#119).
+        let item = self.makeStatusItem()
         self.statusItem = item
         item.autosaveName = "pincer.menuBar"
         item.behavior = .removalAllowed

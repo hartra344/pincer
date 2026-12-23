@@ -119,6 +119,8 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 defaults write "$BUNDLE_ID" pincer.menuBar.enabled -bool "$MENU_BAR"
+# What Pincer's earlier `MenuBarExtra` saved while it was off. Creating the item then crashed the app.
+defaults write "$BUNDLE_ID" "NSStatusItem VisibleCC Item-0" -bool false
 if [ "$DEMO" = 1 ]; then
   # Only the built-in demo is saved, so it connects at launch without a network.
   DEMO_ID="$(uuidgen)"
