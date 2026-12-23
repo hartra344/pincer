@@ -22,6 +22,8 @@ struct ThinkingLevelPicker: View {
         return nil
     }
 
+    @Environment(\.chatHeaderIsTight) private var isTight
+
     var body: some View {
         let menu = self.menu
         let unavailable = Self.unavailable(isConnected: self.gateway.state.isConnected, row: self.row, menu: menu)
@@ -33,7 +35,7 @@ struct ThinkingLevelPicker: View {
             } icon: {
                 Image(systemName: menu.currentIsExpensive ? "exclamationmark.triangle.fill" : "brain.head.profile")
             }
-            .labelStyle(.titleAndIcon)
+            .modifier(TightLabel(isTight: self.isTight))
             .foregroundStyle(menu.currentIsExpensive ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.primary))
         }
         .tint(menu.currentIsExpensive ? .orange : nil)
@@ -109,5 +111,14 @@ struct ThinkingLevelPicker: View {
     private func select(_ level: String?) {
         let key = self.row.key
         Task { await self.gateway.setThinkingLevel(key, to: level) }
+    }
+}
+
+/// The level is in the help tag and the accessibility value when only the icon shows.
+private struct TightLabel: ViewModifier {
+    let isTight: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if self.isTight { content.labelStyle(.iconOnly) } else { content.labelStyle(.titleAndIcon) }
     }
 }

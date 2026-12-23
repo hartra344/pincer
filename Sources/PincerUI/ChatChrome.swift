@@ -26,6 +26,10 @@ struct ChatChrome: ViewModifier {
     /// The selected chat's row as last seen, so a refresh or reconnect that briefly drops it doesn't
     /// empty the title and toolbar items. Only ever a row of the selected chat, never a previous one.
     @State private var lastRow: SessionRow?
+    #if os(macOS)
+    @State private var nameplateRoom = NameplateRoom()
+    @State private var headerScroll = ChatHeaderScroll()
+    #endif
 
     private var key: String? { self.windowKey ?? self.gateway.focusedKey }
     private var row: SessionRow? {
@@ -62,6 +66,15 @@ struct ChatChrome: ViewModifier {
     func body(content: Content) -> some View {
         let split = self.showsSplit
         content
+            #if os(macOS)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                // A split view's sides have headers of their own.
+                if !split, let key {
+                    ChatNameplate(gateway: self.gateway, key: key, row: self.row, placement: .window) {}
+                }
+            }
+            .environment(\.chatHeaderScroll, self.headerScroll)
+            #endif
             .environment(\.showsChatSplit, split)
             .environment(\.chatChromeActions, ChatChromeActions(showRuns: self.$panel.isShowing(.runs), showWorkspace: self.$panel.isShowing(.workspace), showPortals: self.$panel.isShowing(.portals),
                                                                      showAssets: self.$panel.isShowing(.assets), toolsInspector: self.$toolsInspector))
@@ -74,12 +87,18 @@ struct ChatChrome: ViewModifier {
             #else
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            #if os(macOS)
+            // The header names the agent and the chat. The title is still the window's, for the Window
+            // menu and VoiceOver. Removed for every chat: adding it back rebuilds the toolbar (#262).
+            .toolbar(removing: .title)
+            // The header has its own background; the toolbar's would blur the names behind it.
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+            #else
             // Each side's header has its title instead (#427).
             .toolbar(removing: split ? .title : nil)
+            #endif
             .toolbar {
-                #if os(macOS)
-                ToolbarItem(placement: .navigation) { if !split { ChatHeaderAvatar() } }
-                #else
+                #if os(iOS)
                 // The inspector below hides the split view's own sidebar button (#564).
                 ToolbarItem(placement: .topBarLeading) { ShowSidebarButton() }
                 ToolbarItem(placement: .topBarLeading) { if !split && !self.showsCompactIdentity { ChatHeaderAvatar() } }
@@ -120,6 +139,9 @@ struct ChatChrome: ViewModifier {
             .modifier(CompactChatIdentityChrome(active: self.showsCompactIdentity, gateway: self.gateway, key: self.key, row: self.row))
             #endif
             .modifier(ChatInspectorChrome(panel: self.$panel, showsToolbarButton: !split && !self.showsCompactIdentity, tracksPortals: !split))
+            #if os(macOS)
+            .environment(\.nameplateRoom, self.nameplateRoom)
+            #endif
             .onChange(of: self.key.flatMap { self.gateway.sessions[$0] }, initial: true) { _, row in
                 if let row { self.lastRow = row }
             }

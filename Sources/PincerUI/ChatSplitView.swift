@@ -81,6 +81,10 @@ private struct SplitDivider: View {
 
     var body: some View {
         Divider()
+            #if os(macOS)
+            // Up between the sides' names in the title bar.
+            .ignoresSafeArea(.container, edges: .top)
+            #endif
             .overlay {
                 Color.clear
                     .frame(width: 8)
@@ -121,6 +125,9 @@ private struct SplitChatPane: View {
     @Environment(AppModel.self) private var app
     @Environment(\.appTheme) private var theme
     @State private var handles = ChatPaneHandles()
+    #if os(macOS)
+    @State private var headerScroll = ChatHeaderScroll()
+    #endif
 
     private var ref: ChatWindowRef { ChatWindowRef(gatewayId: self.gateway.id, sessionKey: self.key) }
 
@@ -136,6 +143,9 @@ private struct SplitChatPane: View {
         .background { self.theme.background(.chatBackground)?.ignoresSafeArea() }
         .environment(\.chatWindowKey, self.key)
         .environment(\.chatPaneHandles, self.handles)
+        #if os(macOS)
+        .environment(\.chatHeaderScroll, self.headerScroll)
+        #endif
         .environment(\.chatPaneIsActive, self.isFocused)
         .focusedValue(\.chatPane, .split)
         .onAppear { self.app.chatWindowOpened(self.ref) }

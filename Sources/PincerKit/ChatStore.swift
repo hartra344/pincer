@@ -157,7 +157,14 @@ public final class ChatStore: Identifiable {
             self.scheduleSave()
         }
     }
-    public internal(set) var entries: [TranscriptEntry] = []
+    public internal(set) var entries: [TranscriptEntry] = [] {
+        didSet { if self.entries.isEmpty == self.hasEntries { self.hasEntries.toggle() } }
+    }
+    /// Whether `entries` has anything. Stored, and only written on transitions, so a header reading
+    /// it doesn't re-render on every streamed token.
+    public private(set) var hasEntries = false
+    /// Known to be empty, so the chat greets instead of showing a transcript.
+    public var isBlank: Bool { !self.hasEntries && self.hasLoaded && !self.isLoading }
     public internal(set) var live: LiveRun? {
         didSet {
             self.liveChanged(from: oldValue)

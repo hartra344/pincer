@@ -173,6 +173,9 @@ struct ChatView: View {
             // Measured outside the transcript's ignored region, so these are the toolbar and
             // home-indicator heights the transcript runs under. (Inside it, macOS reports zero.)
             .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { self.safeArea = $0 }
+            #if os(macOS)
+            .background { ChatHeaderScrollReport(bottomState: self.bottomState) }
+            #endif
             .overlay(alignment: .top) {
                 VStack(spacing: 0) {
                     ApprovalsBanner(sessionKey: self.chat.sessionKey)

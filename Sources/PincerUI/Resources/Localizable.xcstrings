@@ -8483,6 +8483,16 @@
         }
       }
     },
+    "Hi, I'm %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hi, I'm %@"
+          }
+        }
+      }
+    },
     "Hi, this is your Gateway voice.": {
       "localizations": {
         "en": {
@@ -15903,16 +15913,6 @@
         }
       }
     },
-    "Say hello to %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Say hello to %@"
-          }
-        }
-      }
-    },
     "Scan this with %@ on your phone to link it.": {
       "localizations": {
         "en": {
@@ -21599,6 +21599,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What agents are allowed to use"
+          }
+        }
+      }
+    },
+    "What can I help you with?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What can I help you with?"
           }
         }
       }

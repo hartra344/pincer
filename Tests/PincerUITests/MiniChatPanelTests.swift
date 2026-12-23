@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
-import PincerKit
+@testable import PincerKit
+import SwiftUI
 import Testing
 @testable import PincerUI
 
@@ -38,5 +39,37 @@ struct MiniChatPanelTests {
         MenuBarIcon(MenuBarInbox()).apply(to: button)
         #expect(button.attributedTitle.length == 0 && button.accessibilityLabel() == "Pincer")
     }
+
+    #if DEBUG
+    /// The mini chat's header always has the agent's pet, so an empty chat's greeting leaves it out.
+    @Test func greetingRepeatsNoPetInTheMiniChat() async {
+        let scratch = ScratchDefaults()
+        defer { scratch.remove() }
+        let gateway = GatewayStore(profile: .demo(), defaults: scratch.defaults, identity: UIFixtures.identity())
+        let agent = AgentSummary(id: "kiko", name: "Kiko")
+
+        var normalPet = false, miniPet = false
+        func greeting(mini: Bool, onPet: @escaping @MainActor @Sendable () -> Void) -> some View {
+            let chat = ChatStore(sessionKey: "agent:kiko:blank", agentId: agent.id, gateway: gateway, headless: true)
+            return ChatGreeting(chat: chat, agent: agent, bottomInset: 0)
+                .environment(\.miniChat, mini ? MiniChatContext(dismiss: {}, permissionPrompt: { _ in }) : nil)
+                .environment(\.avatarActivityProbe, AvatarActivityProbe(seed: agent.id) { _ in onPet() })
+                .frame(width: self.size.width, height: self.size.height)
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: self.size.width * 2, height: self.size.height),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        // Side by side: by the time the normal greeting's pet appears, the mini chat's would have too.
+        window.contentView = NSHostingView(rootView: HStack(spacing: 0) {
+            greeting(mini: true) { miniPet = true }
+            greeting(mini: false) { normalPet = true }
+        }.environment(gateway))
+        defer { window.close() }
+        window.contentView?.layoutSubtreeIfNeeded()
+
+        #expect(await eventually { normalPet })
+        #expect(!miniPet)
+    }
+    #endif
 }
 #endif

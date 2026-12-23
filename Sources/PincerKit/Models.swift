@@ -310,7 +310,7 @@ public enum SessionKey {
         return String(parts[1])
     }
 
-    static func isMain(_ key: String) -> Bool {
+    package static func isMain(_ key: String) -> Bool {
         key == "main" || key == "global" || key.hasSuffix(":main")
     }
 
