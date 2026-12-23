@@ -340,9 +340,11 @@ enum SidebarAvatar {
     static let side: CGFloat = 18
     /// The larger still pose on an agent's section header (no timeline).
     static let headerSide = CGFloat(SidebarHeaderLayout.avatarSide)
-    /// Width kept for a chat row's icon on iPhone and iPad. Header companions are centered on the
-    /// same column, so agent names line up with the chat titles below them.
+    #if os(iOS)
+    /// Width kept for a chat row's icon. Header companions are centered on the same column, so agent
+    /// names line up with the chat titles below them.
     static let iconSlot: CGFloat = 26
+    #endif
 }
 
 /// Things the sidebar asks its SwiftUI owner to do (sheets and view state live there).
