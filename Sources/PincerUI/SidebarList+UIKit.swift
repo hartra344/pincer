@@ -129,8 +129,10 @@ extension SidebarList: UIViewRepresentable {
         private func apply(_ model: SidebarModel, old: SidebarModel,
                            to dataSource: UICollectionViewDiffableDataSource<String, String>)
         {
-            let animate = self.controller.hasLoaded && self.collectionView?.window != nil
             let sections = model.groups.map(\.header.id)
+            // New sections start empty, so every row is put back: animating that fades out the whole list.
+            let animate = self.controller.hasLoaded && self.collectionView?.window != nil
+                && dataSource.snapshot().sectionIdentifiers == sections
             if dataSource.snapshot().sectionIdentifiers != sections {
                 var snapshot = NSDiffableDataSourceSnapshot<String, String>()
                 snapshot.appendSections(sections)

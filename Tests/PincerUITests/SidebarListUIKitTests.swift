@@ -69,6 +69,24 @@ struct SidebarListUIKitTests {
         #expect(try host.cell(Self.agentId).bounds.height == plain, "turning companions off gives the room back")
     }
 
+    // MARK: Updates
+
+    /// Adding an agent used to blank every row and fade it back in, so a tap in that moment could miss.
+    @Test func addingAnAgentKeepsTheOtherRowsOnScreen() async throws {
+        let host = Host(style: .light, theme: AppTheme())
+        defer { host.close() }
+        host.show(Self.model())
+        try await Task.sleep(for: .milliseconds(300))
+        let chat = try host.cell(Self.chatId), frame = chat.frame
+        let scout = SidebarSection(id: "agent:scout", title: "Scout", emoji: nil, channels: [], kind: .agent("scout"))
+        let added = SidebarModel.Group(header: .init(id: SidebarModel.headerId("agent:scout"), section: scout, isCollapsed: false,
+                                                     newChatAgent: "scout", avatar: nil), entries: [])
+        host.show(SidebarModel(groups: Self.model().groups + [added]))
+        #expect(try host.cell(Self.chatId) === chat && chat.frame == frame)
+        #expect(chat.layer.animationKeys() ?? [] == [], "the row isn't faded back in")
+        _ = try host.cell(added.header.id)
+    }
+
     // MARK: Fixtures
 
     struct StateChange {
