@@ -72,6 +72,7 @@ extension SidebarList: UIViewRepresentable {
 
             let header = UICollectionView.CellRegistration<SidebarHeaderListCell, String> { [weak self] cell, _, id in
                 guard let self, let header = self.headers[id] else { return }
+                cell.fill = SidebarHeaderLayout.sitsOnCard(header.section.kind) ? self.rowFill : nil
                 cell.configure(header, actions: self.actions)
             }
             let chat = UICollectionView.CellRegistration<SidebarChatListCell, String> { [weak self] cell, _, id in
@@ -128,8 +129,10 @@ extension SidebarList: UIViewRepresentable {
         private func apply(_ model: SidebarModel, old: SidebarModel,
                            to dataSource: UICollectionViewDiffableDataSource<String, String>)
         {
-            let animate = self.controller.hasLoaded && self.collectionView?.window != nil
             let sections = model.groups.map(\.header.id)
+            // New sections start empty, so every row is put back: animating that fades out the whole list.
+            let animate = self.controller.hasLoaded && self.collectionView?.window != nil
+                && dataSource.snapshot().sectionIdentifiers == sections
             if dataSource.snapshot().sectionIdentifiers != sections {
                 var snapshot = NSDiffableDataSourceSnapshot<String, String>()
                 snapshot.appendSections(sections)
@@ -174,6 +177,7 @@ extension SidebarList: UIViewRepresentable {
             for id in ids {
                 guard let path = dataSource.indexPath(for: id), let cell = view.cellForItem(at: path) else { continue }
                 if let header = self.headers[id], let cell = cell as? SidebarHeaderListCell {
+                    cell.fill = SidebarHeaderLayout.sitsOnCard(header.section.kind) ? self.rowFill : nil
                     cell.configure(header, actions: self.actions)
                 } else if let entry = self.entries[id], let cell = cell as? SidebarChatListCell {
                     cell.fill = self.rowFill
@@ -413,23 +417,37 @@ private extension UIColor {
 
 // MARK: Cells
 
-private final class SidebarChatListCell: UICollectionViewListCell {
-    private let chip = UIButton(configuration: .plain())
-    private let workingAvatar = SidebarWorkingAvatarView()
-    private let unreadDot = UIImageView(image: UIImage(systemName: "circle.fill"))
-    private let splitPaneIndicator = UIImageView(image: UIImage(systemName: "rectangle.split.2x1"))
-    private var onToggleThreads: (() -> Void)?
+/// A list row that swaps the stock gray card for `fill`. Chat rows and nested group rows share it,
+/// so every row on an agent's card matches. Pressed, selected, swiped and drop target rows keep
+/// the system's highlight.
+class SidebarCardListCell: UICollectionViewListCell {
     var fill: UIColor? {
         didSet { if fill != oldValue { self.setNeedsUpdateConfiguration() } }
     }
 
     override func updateConfiguration(using state: UICellConfigurationState) {
         super.updateConfiguration(using: state)
+        self.backgroundConfiguration = self.background(for: state)
+    }
+
+    func background(for state: UICellConfigurationState) -> UIBackgroundConfiguration {
         var background = self.defaultBackgroundConfiguration().updated(for: state)
-        if let fill, !state.isSelected, !state.isHighlighted, !state.isSwiped {
+        if let fill, !state.isSelected, !state.isHighlighted, !state.isSwiped, state.cellDropState != .targeted {
             background.backgroundColor = fill
         }
-        self.backgroundConfiguration = background
+        return background
+    }
+}
+
+private final class SidebarChatListCell: SidebarCardListCell {
+    private let chip = UIButton(configuration: .plain())
+    private let workingAvatar = SidebarWorkingAvatarView()
+    private let unreadDot = UIImageView(image: UIImage(systemName: "circle.fill"))
+    private let splitPaneIndicator = UIImageView(image: UIImage(systemName: "rectangle.split.2x1"))
+    private var onToggleThreads: (() -> Void)?
+
+    override func updateConfiguration(using state: UICellConfigurationState) {
+        super.updateConfiguration(using: state)
         self.workingAvatar.isEmphasized = state.isSelected || state.isHighlighted
     }
 
@@ -473,7 +491,7 @@ private final class SidebarChatListCell: UICollectionViewListCell {
         content.image = UIImage(systemName: symbol) ?? UIImage(systemName: "number")
         content.imageProperties.tintColor = ChannelRowStyle.tint(for: entry)
         content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
-        content.imageProperties.reservedLayoutSize = CGSize(width: 26, height: 0)
+        content.imageProperties.reservedLayoutSize = CGSize(width: SidebarAvatar.iconSlot, height: 0)
 
         let unread = row.isUnread && !row.isNestedHelper
         let font = UIFont.preferredFont(forTextStyle: .body)
@@ -553,7 +571,7 @@ private final class SidebarChatListCell: UICollectionViewListCell {
     }
 }
 
-private final class SidebarHeaderListCell: UICollectionViewListCell {
+private final class SidebarHeaderListCell: SidebarCardListCell {
     private let badge = UILabel()
     private let add = UIButton(configuration: .plain())
     private var onAdd: (() -> Void)?
@@ -599,7 +617,7 @@ private final class SidebarHeaderListCell: UICollectionViewListCell {
                 : UIListContentConfiguration.sidebarCell()
             content.textProperties.font = UIFont.preferredFont(forTextStyle: .body).withWeight(.semibold)
             content.textProperties.color = .label
-            content.imageProperties.reservedLayoutSize = CGSize(width: 26, height: 0)
+            content.imageProperties.reservedLayoutSize = CGSize(width: SidebarAvatar.iconSlot, height: 0)
             content.imageProperties.tintColor = .tintColor
             content.imageProperties.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         } else {
@@ -615,11 +633,10 @@ private final class SidebarHeaderListCell: UICollectionViewListCell {
             let scale = max(self.traitCollection.displayScale, 1)
             if let image = AvatarArt.still(style, state: header.avatarState, dark: self.traitCollection.userInterfaceStyle == .dark,
                                            accent: TranscriptColors.tint.resolvedColor(with: self.traitCollection).cgColor,
-                                           side: SidebarAvatar.side, scale: scale)
+                                           side: SidebarAvatar.headerSide, scale: scale)
             {
                 content.image = UIImage(cgImage: image, scale: scale, orientation: .up)
-                let side = header.isSubsection || self.traitCollection.horizontalSizeClass != .compact ? SidebarAvatar.side : 28
-                content.imageProperties.reservedLayoutSize = CGSize(width: side, height: side)
+                content.imageProperties.reservedLayoutSize = CGSize(width: SidebarAvatar.iconSlot, height: SidebarAvatar.headerSide)
             }
         } else if header.isSubsection {
             content.image = UIImage(systemName: header.icon ?? "folder.fill") ?? UIImage(systemName: "folder.fill")

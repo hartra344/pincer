@@ -178,6 +178,7 @@ extension SidebarList: NSViewRepresentable {
         private func reconfigure(changedFrom old: SidebarModel) {
             guard let outline else { return }
             let oldEntries = Dictionary(old.groups.flatMap(\.allEntries).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            let oldHeaders = Dictionary(old.groups.flatMap(\.allHeaders).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             var resized = IndexSet()
             for id in SidebarModel.changedRowKeys(old: old, new: self.controller.model) {
                 guard let node = self.nodes[id] else { continue }
@@ -186,6 +187,7 @@ extension SidebarList: NSViewRepresentable {
                 if let header = self.headers[id] {
                     (outline.view(atColumn: 0, row: row, makeIfNecessary: false) as? SidebarHeaderCell)?
                         .configure(header, actions: self.actions) { [weak self] in self?.toggle(id) }
+                    if (header.avatar == nil) != (oldHeaders[id]?.avatar == nil) { resized.insert(row) }
                 } else if let entry = self.entries[id], let previous = oldEntries[id] {
                     (outline.view(atColumn: 0, row: row, makeIfNecessary: false) as? SidebarChatCell)?
                         .configure(entry, actions: self.actions)
@@ -293,7 +295,7 @@ extension SidebarList: NSViewRepresentable {
 
         func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
             guard let node = item as? Node else { return 24 }
-            if self.headers[node.id] != nil { return 30 }
+            if let header = self.headers[node.id] { return SidebarHeaderLayout.rowHeight(showsAvatar: header.avatar != nil) }
             // macOS 26 sidebars use roomier rows with rounded, inset selection.
             return self.entries[node.id]?.preview == nil ? 30 : 42
         }
