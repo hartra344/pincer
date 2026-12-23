@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import Foundation
 import Testing
 @testable import PincerKit
@@ -156,6 +159,62 @@ struct CompactFooterTests {
         compactView.layoutContent()
         #expect(compactView.detailsDrawFrame == compactDetailsFrame)
     }
+
+    #if os(macOS)
+    /// Crossing the narrow width changes the buttons' height, and after the first time AppKit keeps the
+    /// old size's drawing unless asked, which left Copy and Reply lower than the date beside them.
+    @Test func resizedFooterButtonsRedraw() throws {
+        let scratch = ScratchDefaults()
+        defer { scratch.remove() }
+        let gateway = GatewayStore(profile: .demo(), defaults: scratch.defaults, identity: UIFixtures.identity())
+        let context = TranscriptContext(gateway: gateway, disclosure: TranscriptDisclosure(),
+                                        agent: AgentSummary(id: "footer", name: "Footer"), sessionKey: "agent:footer:resize",
+                                        previewImage: { _ in }, saveFile: { _, _ in })
+        let stamp = Date(timeIntervalSince1970: 1_700_000_000)
+        var turn = AssistantTurn(id: "footer-resize", timestamp: stamp)
+        turn.text = ["A reply."]
+        turn.textTimestamps = [stamp]
+        turn.textIds = ["footer-resize-message"]
+        let builder = TranscriptLayoutBuilder(context: context, settings: TranscriptSettings.current(for: context))
+        let actions = Actions(), view = TranscriptFooterView(frame: .zero)
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 200), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView?.addSubview(view)
+        defer { window.close() }
+
+        // Capturing a layer draws it again, so record the height each button was last really drawn at.
+        var drawn: [ObjectIdentifier: CGFloat] = [:]
+        let selector = #selector(NSView.draw(_:))
+        let method = try #require(class_getInstanceMethod(TranscriptLabelButton.self, selector))
+        typealias Draw = @convention(c) (NSView, Selector, NSRect) -> Void
+        let original = method_getImplementation(method)
+        let draw = unsafeBitCast(original, to: Draw.self)
+        let recording: @convention(block) (NSView, NSRect) -> Void = { button, rect in
+            drawn[ObjectIdentifier(button)] = button.bounds.height
+            draw(button, selector, rect)
+        }
+        method_setImplementation(method, imp_implementationWithBlock(recording))
+        defer { method_setImplementation(method, original) }
+
+        var heights: Set<CGFloat> = []
+        for width in [700.0, 420, 700, 420] {
+            let layout = builder.layout(.entry(.assistant(turn)), width: width)
+            let placed = try #require(layout.parts.first { if case .footer = $0.part { true } else { false } })
+            view.frame = CGRect(origin: .zero, size: placed.frame.size)
+            view.configure(placed.part, row: layout, actions: actions)
+            view.layoutContent()
+            window.displayIfNeeded()
+            let buttons = view.subviews.compactMap { $0 as? TranscriptLabelButton }.filter { !$0.isHidden }
+            #expect(buttons.count >= 3)
+            for button in buttons {
+                button.layer?.displayIfNeeded()
+                #expect(drawn[ObjectIdentifier(button)] == button.bounds.height, "\(button.accessibilityText) is drawn for its size at \(width) wide")
+                heights.insert(button.bounds.height)
+            }
+        }
+        #expect(heights.count > 1, "the narrow width changes the buttons' height")
+    }
+    #endif
 
     @Test func compactFooterUsesOnePackedRowAtTypicalPhoneContentWidths() throws {
         let scratch = ScratchDefaults()
