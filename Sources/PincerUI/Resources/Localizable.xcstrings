@@ -741,6 +741,16 @@
         }
       }
     },
+    "%@, other chats want attention": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, other chats want attention"
+          }
+        }
+      }
+    },
     "%@, part %lld of %lld": {
       "localizations": {
         "en": {
@@ -1419,6 +1429,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "A live tail of the Gateway's log"
+          }
+        }
+      }
+    },
+    "A mini chat, unread chats, approvals and Quick Capture, one click away.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A mini chat, unread chats, approvals and Quick Capture, one click away."
           }
         }
       }
@@ -10213,6 +10233,16 @@
         }
       }
     },
+    "Menu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu"
+          }
+        }
+      }
+    },
     "Menu Bar": {
       "localizations": {
         "en": {
@@ -10359,6 +10389,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Microphone access is off for Pincer. Turn it on in Settings to dictate."
+          }
+        }
+      }
+    },
+    "Mini Chat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini Chat"
           }
         }
       }
@@ -10699,6 +10739,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Needs sign-in"
+          }
+        }
+      }
+    },
+    "Needs you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you"
           }
         }
       }
@@ -11169,6 +11219,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No chat selected"
+          }
+        }
+      }
+    },
+    "No chats yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No chats yet"
           }
         }
       }
@@ -12213,6 +12273,16 @@
         }
       }
     },
+    "Open Pincer to connect a Gateway or start a chat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Pincer to connect a Gateway or start a chat."
+          }
+        }
+      }
+    },
     "Open Pinned Chat %lld": {
       "localizations": {
         "en": {
@@ -12319,6 +12389,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open in New Window"
+          }
+        }
+      }
+    },
+    "Open in Pincer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Pincer"
+          }
+        }
+      }
+    },
+    "Open in Pincer (⌘O)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Pincer (⌘O)"
           }
         }
       }
@@ -13813,12 +13903,12 @@
         }
       }
     },
-    "Quick Capture, unread chats, approvals and Gateway status, one click away.": {
+    "Quick Capture…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Capture, unread chats, approvals and Gateway status, one click away."
+            "value": "Quick Capture…"
           }
         }
       }
@@ -16223,6 +16313,16 @@
         }
       }
     },
+    "Send a message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a message"
+          }
+        }
+      }
+    },
     "Send a message first to change this chat's thinking level.": {
       "localizations": {
         "en": {
@@ -16819,6 +16919,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show MCP Servers"
+          }
+        }
+      }
+    },
+    "Show Menu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Menu"
           }
         }
       }
@@ -18069,6 +18179,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Switch Branch"
+          }
+        }
+      }
+    },
+    "Switch chats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch chats"
           }
         }
       }

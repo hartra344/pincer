@@ -76,12 +76,13 @@ struct ChatView: View {
     private var exportState: ChatExportState { self.state.exportState }
     private var bottomState: TranscriptBottomState { self.state.bottomState }
     @State private var readAloudPillInset: CGFloat = 0
+    @Environment(\.miniChat) private var miniChat
     @Environment(\.chatPaneIsActive) private var paneIsActive
     @Environment(\.chatPaneHandles) private var paneHandles
 
     private var row: SessionRow? { self.chat.sessionRow }
     private var composerPlaceholder: String {
-        Self.composerPlaceholder(
+        self.miniChat != nil ? L("Send a message") : Self.composerPlaceholder(
             sessionKey: self.chat.sessionKey,
             current: self.row,
             lastKnown: self.chatChromeSessionRow
@@ -200,7 +201,9 @@ struct ChatView: View {
                 VStack(spacing: 0) {
                     self.errorBar
                     self.noticeBar
-                    ReasoningHint(chat: self.chat, level: self.row?.reasoningLevel, dismissed: self.$hintDismissed)
+                    if self.miniChat == nil {
+                        ReasoningHint(chat: self.chat, level: self.row?.reasoningLevel, dismissed: self.$hintDismissed)
+                    }
                     if let card = self.chat.progressCard {
                         ProgressCardView(chat: self.chat, card: card)
                             .id(self.chat.sessionKey)

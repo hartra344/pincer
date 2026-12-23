@@ -21,9 +21,9 @@ public struct MenuBarSettings {
     }
 
     /// Saves `enabled` only when it differs from the stored value; returns whether it wrote.
-    /// `MenuBarExtra(isInserted:)` sets its binding again on every app update, even to the same
-    /// value, and a write that always lands posts `UserDefaults.didChangeNotification`, which
-    /// starts another update: the launch freeze in #119.
+    /// The status item reports its visibility back after every change made to it, and a write that
+    /// always lands posts `UserDefaults.didChangeNotification`, which starts another update: the
+    /// launch freeze in #119.
     @discardableResult
     public func setEnabled(_ enabled: Bool) -> Bool {
         guard enabled != self.isEnabled else { return false }
@@ -206,12 +206,8 @@ public struct MenuBarInbox: Equatable, Sendable {
     /// Shows "You're all caught up": something is connected and nothing is listed.
     public var isCaughtUp: Bool { self.isEmpty && self.hasConnectedGateway }
 
-    /// Number next to the icon: nil at zero, "99+" above 99.
-    public var badgeText: String? {
-        let total = self.unreadCount + self.needsYouCount
-        guard total > 0 else { return nil }
-        return total > 99 ? "99+" : "\(total)"
-    }
+    /// Whether the icon has its dot: something is unread or needs the user.
+    public var showsDot: Bool { self.unreadCount + self.needsYouCount > 0 }
 
     /// For example "Pincer, 2 unread, 1 needs you".
     public var accessibilityLabel: String {
@@ -362,11 +358,16 @@ extension MenuBarInbox {
     /// never the `Date()` default (checks use it), so expiry moves with the clock's tick.
     @MainActor
     public init(app: AppModel, now: Date = Date()) {
-        self = Self.build(app.gateways.map { gateway in
+        self = Self.build(Self.inputs(app: app, now: now), now: now)
+    }
+
+    @MainActor
+    static func inputs(app: AppModel, now: Date) -> [GatewayInput] {
+        app.gateways.map { gateway in
             GatewayInput(id: gateway.id, name: gateway.profile.name, state: gateway.state, healthLevel: gateway.health.level(now: now),
                          sessions: Array(gateway.sessions.values), approvals: gateway.approvals, questions: gateway.questions,
                          agents: gateway.agents,
                          hiddenKeys: Set(gateway.sessions.values.filter(gateway.isHiddenInSidebar).map(\.key)))
-        }, now: now)
+        }
     }
 }

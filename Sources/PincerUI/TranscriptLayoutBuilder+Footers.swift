@@ -52,6 +52,7 @@ extension TranscriptLayoutBuilder {
                             canListen: Bool = false,
                             layout: TranscriptRowLayout, into stack: inout Stack)
     {
+        guard !self.settings.hidesFooters else { return }
         let bookmarked = messageId.map { layout.decoration.bookmarks.contains($0) } ?? false
         let timeDetail = time?.messageDetailTimestamp
         let detailLines = [model, timeDetail].compactMap(\.self)

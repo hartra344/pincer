@@ -71,6 +71,7 @@ struct TranscriptPane: View {
     let reasoningOff: Bool
     @Environment(GatewayStore.self) private var gateway
     @Environment(AppModel.self) private var app
+    @Environment(\.miniChat) private var miniChat
     @Environment(\.openGatewaySettings) private var openGatewaySettings
     @Environment(\.chatChromeActions) private var chromeActions
 
@@ -161,7 +162,8 @@ struct TranscriptPane: View {
                     },
                     openBrowserPage: { [chrome = self.chromeActions, gateway = self.gateway] page in
                         chrome?.openBrowserPage(page, in: gateway) ?? false
-                    }),
+                    },
+                    hidesFooters: self.miniChat != nil),
                 isConnected: self.gateway.state.isConnected,
                 bottomInset: self.bottomInset,
                 topInset: self.topInset,

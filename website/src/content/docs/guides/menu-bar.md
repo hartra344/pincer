@@ -1,9 +1,9 @@
 ---
 title: Menu bar
-description: Quick Capture, unread chats, active runs, pending approvals and each gateway's status from the Mac menu bar.
+description: A mini chat, unread chats, active runs, pending approvals, Quick Capture and each gateway's status from the Mac menu bar.
 ---
 
-Pincer can put an item in the Mac menu bar. It gives you Quick Capture and shows what needs you, what's running, what's unread and how each gateway is doing, without opening Pincer's window. It's macOS only.
+Pincer can put an item in the Mac menu bar. Click it for a [mini chat](#the-mini-chat), or right-click it for a [menu](#the-menu) with Quick Capture, what needs you, what's running, what's unread and how each gateway is doing. Neither opens Pincer's window. It's macOS only.
 
 ## Turn it on
 
@@ -19,11 +19,27 @@ To have the menu bar item ready after you log in, turn on **Open at Login** in *
 
 ## The icon
 
-The icon follows the menu bar's light or dark look. Next to it is the number of unread chats plus the approvals and questions waiting for you, shown as **99+** above 99. There's no number when there's nothing to show.
+The icon follows the menu bar's light or dark look. A teal dot beside it means a chat is unread, or an approval or question is waiting for you. There's no dot when there's nothing to see. Hover over the icon for the counts, such as *Pincer, 3 unread, 1 needs you*. VoiceOver reads the same text.
 
 While an approval or question is waiting, the icon changes to a speech bubble with an exclamation mark.
 
-## What's in the menu
+## The mini chat
+
+Click the icon to open a small chat window under it. It opens on your most recent chat, ready to type in, and the app you were using stays in front.
+
+It's the same chat as in Pincer's main window: replies stream in, drafts are shared, messages you send offline wait in the outbox, and you can attach files, dictate, and answer approvals and questions. A chat you're looking at here counts as read, and you don't get notifications for it.
+
+- **Switch chats:** click the chat's name under the avatar. The list has your 12 most recent chats, plus older ones that are unread or need you. A teal dot on the name means another chat is waiting.
+- **Open in Pincer:** click the window button, or press <kbd>⌘</kbd> <kbd>O</kbd>, to continue in the main window.
+- **Menu:** click **⋯** for [the menu](#the-menu).
+- **Close it:** click the icon again, click anywhere else, or press <kbd>Esc</kbd> or <kbd>⌘</kbd> <kbd>W</kbd>.
+
+To save space, the buttons under each message are left out. Right-click a message for **Reply**, **Copy** and the rest. The model, effort and context controls are in the main window.
+
+## The menu
+
+Right-click the icon, or hold <kbd>⌃</kbd> and click it. The mini chat's **⋯** button has the same menu.
+
 
 | Item | What it does |
 | --- | --- |

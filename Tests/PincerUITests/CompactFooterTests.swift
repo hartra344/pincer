@@ -71,6 +71,11 @@ struct CompactFooterTests {
         var settings = TranscriptSettings.current(for: context)
         settings.reactionsEnabled = true
         let builder = TranscriptLayoutBuilder(context: context, settings: settings)
+        var miniChat = settings
+        miniChat.hidesFooters = true
+        #expect(!TranscriptLayoutBuilder(context: context, settings: miniChat).layout(row, width: 350).parts.contains {
+            if case .footer = $0.part { true } else { false }
+        }, "the menu bar's mini chat has no button rows")
 
         func footer(_ width: CGFloat) throws -> (TranscriptRowLayout, TranscriptRowLayout.Placed, TranscriptFooterView) {
             let layout = builder.layout(row, width: width)

@@ -15,6 +15,7 @@ public struct PincerScene: Scene {
         AppModel.shared.locationContext.configure(driver: DeviceLocationContext(model: AppModel.shared.locationContext))
         #if os(macOS)
         QuickCaptureController.shared.install(app: AppModel.shared)
+        MenuBarController.shared.install(app: AppModel.shared)
         #endif
     }
 
@@ -101,8 +102,6 @@ public struct PincerScene: Scene {
                 .environment(self.app)
                 .themed()
         }
-
-        PincerMenuBar(app: self.app)
         #endif
     }
 }
