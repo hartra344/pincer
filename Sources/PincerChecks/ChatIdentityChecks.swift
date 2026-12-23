@@ -8,7 +8,9 @@
     check(ChatIdentity(agentName: "Kiko", chatTitle: "kiko", isMain: true).chatName == nil
         && ChatIdentity(agentName: "Kiko", chatTitle: "main", isMain: true).chatName == nil,
         "a main chat named after its agent shows one name")
-    let full = ChatNameplateLayout(placement: .window, style: .full), compact = ChatNameplateLayout(placement: .window, style: .compact)
+    let strip = ChatNameplateLayout.fullStrip
+    let full = ChatNameplateLayout(placement: .window, style: .full, strip: strip)
+    let compact = ChatNameplateLayout(placement: .window, style: .compact, strip: strip)
     check(full.reserved == compact.reserved && compact.drawn == 0 && compact.petSize < full.petSize,
           "the Mac header shrinks to the title bar while scrolled up without moving messages")
     check(ChatNameplateLayout.nameWidth(headerWidth: 800, nameStart: 172, room: 90...400) <= 400 - 172,

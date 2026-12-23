@@ -27,7 +27,7 @@ While an approval or question is waiting, the icon changes to a speech bubble wi
 
 Click the icon to open a small chat window under it. It opens on your most recent chat, ready to type in, and the app you were using stays in front.
 
-It's the same chat as in Pincer's main window: replies stream in, drafts are shared, messages you send offline wait in the outbox, and you can attach files, dictate, and answer approvals and questions. A chat you're looking at here counts as read, and you don't get notifications for it.
+It's the same chat as in Pincer's main window: replies stream in, drafts are shared, messages you send offline wait in the outbox, and you can attach files, dictate, and answer approvals and questions. A chat you're looking at here counts as read, and you don't get notifications for it. In a new, empty chat, your agent greets you under its avatar.
 
 - **Switch chats:** click the chat's name under the avatar. The list has your 12 most recent chats, plus older ones that are unread or need you. A teal dot on the name means another chat is waiting.
 - **Open in Pincer:** click the window button, or press <kbd>⌘</kbd> <kbd>O</kbd>, to continue in the main window.

@@ -2,12 +2,14 @@ import PincerKit
 import SwiftUI
 
 /// An empty chat: the agent, large, says hello. Its pet is only here until the first message, when
-/// the chat's header takes it over.
+/// the chat's header takes it over. The mini chat's header always has the pet, so there only the words
+/// are shown.
 struct ChatGreeting: View {
     let chat: ChatStore
     let agent: AgentSummary
     /// What the composer covers.
     let bottomInset: CGFloat
+    @Environment(\.miniChat) private var miniChat
     @State private var available: CGFloat = 0
     @State private var textHeight: CGFloat = 0
 
@@ -16,11 +18,13 @@ struct ChatGreeting: View {
         // Scrolls when large text or the keyboard leaves too little room.
         ScrollView {
             VStack(spacing: CGFloat(ChatGreetingLayout.spacing)) {
-                ZStack {
-                    ChatAgentAvatar(chat: self.chat, agent: self.agent, size: petSize, announces: true)
-                        .id(self.chat.sessionKey)
+                if self.miniChat == nil {
+                    ZStack {
+                        ChatAgentAvatar(chat: self.chat, agent: self.agent, size: petSize, announces: true)
+                            .id(self.chat.sessionKey)
+                    }
+                    .accessibilityIdentifier("chat-greeting-avatar")
                 }
-                .accessibilityIdentifier("chat-greeting-avatar")
                 self.words
             }
             .padding(.horizontal, Theme.Spacing.hero)

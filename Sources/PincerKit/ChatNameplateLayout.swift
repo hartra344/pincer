@@ -15,15 +15,19 @@ package struct ChatNameplateLayout: Equatable, Sendable {
     package let petSize: Double
     package let petTop: Double
 
-    package init(placement: Placement, style: Style) {
+    package init(placement: Placement, style: Style, strip: Double) {
         let isSide = placement == .side
-        self.reserved = isSide ? Self.controlsHeight : style == .greeting ? 0 : 28
-        self.drawn = isSide ? Self.controlsHeight : style == .full ? 28 : 0
+        // A shorter title bar, as before macOS 26, or none: the header takes the difference below it.
+        let missing = max(0, Self.fullStrip - strip)
+        self.reserved = (isSide ? Self.controlsHeight : style == .greeting ? 0 : 28) + missing
+        self.drawn = (isSide ? Self.controlsHeight : style == .full ? 28 : 0) + missing
         self.petSize = style == .full ? Self.fullPet : 40
         self.petTop = style == .full ? 4 : 6
     }
 
     static let fullPet = 72.0
+    /// The title bar strip these sizes are for.
+    package static let fullStrip = 52.0
     package static let controlsHeight = 40.0
     package static let margin = 12.0
     /// What the toolbar keeps free for the pet and name, whatever the chat, so switching chats

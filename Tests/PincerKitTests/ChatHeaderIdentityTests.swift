@@ -27,17 +27,23 @@ struct ChatHeaderIdentityTests {
         #expect(ChatIdentity(agentName: "Kiko", chatTitle: "Kiko's budget", isMain: true).chatName == "Kiko's budget")
     }
 
-    @Test func nameplateShrinksWithoutMovingTheMessages() {
+    @Test(arguments: [52.0, 38, 0]) func nameplateShrinksWithoutMovingTheMessages(strip: Double) {
         for placement in [ChatNameplateLayout.Placement.window, .side] {
-            let full = ChatNameplateLayout(placement: placement, style: .full)
-            let compact = ChatNameplateLayout(placement: placement, style: .compact)
+            let full = ChatNameplateLayout(placement: placement, style: .full, strip: strip)
+            let compact = ChatNameplateLayout(placement: placement, style: .compact, strip: strip)
             #expect(full.reserved == compact.reserved, "Scrolling up must not resize the transcript")
             #expect(compact.drawn <= full.drawn && compact.petSize < full.petSize)
+            for layout in [full, compact] {
+                #expect(layout.petTop + layout.petSize <= strip + layout.drawn, "The pet stays above the messages, however tall the title bar")
+            }
         }
-        // Scrolled up, a window's header is only the title bar strip, as before.
-        #expect(ChatNameplateLayout(placement: .window, style: .compact).drawn == 0)
-        #expect(ChatNameplateLayout(placement: .window, style: .greeting).reserved == 0)
-        #expect(ChatNameplateLayout(placement: .side, style: .greeting).reserved == ChatNameplateLayout.controlsHeight)
+    }
+
+    @Test func scrolledUpHeaderIsOnlyTheTitleBar() {
+        let strip = ChatNameplateLayout.fullStrip
+        #expect(ChatNameplateLayout(placement: .window, style: .compact, strip: strip).drawn == 0)
+        #expect(ChatNameplateLayout(placement: .window, style: .greeting, strip: strip).reserved == 0)
+        #expect(ChatNameplateLayout(placement: .side, style: .greeting, strip: strip).reserved == ChatNameplateLayout.controlsHeight)
     }
 
     @Test func nameStaysClearOfTheToolbarsButtons() {

@@ -46,7 +46,7 @@ struct ChatNameplate<Controls: View>: View {
     @Environment(\.nameplateRoom) private var room
     @Environment(\.chatHeaderScroll) private var scroll
     /// The title bar strip's height; 0 when there's none.
-    @State private var strip: CGFloat = 52
+    @State private var strip = CGFloat(ChatNameplateLayout.fullStrip)
     @State private var width: CGFloat = 800
 
     private var chat: ChatStore { self.gateway.chat(for: self.key) }
@@ -58,7 +58,7 @@ struct ChatNameplate<Controls: View>: View {
 
     var body: some View {
         let style = self.style
-        let layout = ChatNameplateLayout(placement: self.placement, style: style)
+        let layout = ChatNameplateLayout(placement: self.placement, style: style, strip: Double(self.strip))
         let drawn = CGFloat(layout.drawn) + self.strip
         Color.clear
             .frame(height: CGFloat(layout.reserved))
@@ -137,7 +137,8 @@ struct ChatNameplate<Controls: View>: View {
             }
             .lineLimit(1)
             .padding(.top, style == .full ? 7 : 9)
-            .frame(maxHeight: style == .full ? nil : self.strip, alignment: detail.isEmpty ? .center : .top)
+            .frame(maxHeight: style == .full ? nil : max(self.strip, CGFloat(ChatNameplateLayout.fullStrip)),
+                   alignment: detail.isEmpty ? .center : .top)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
         }
