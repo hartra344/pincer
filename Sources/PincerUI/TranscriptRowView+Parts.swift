@@ -269,6 +269,13 @@ final class TranscriptLabelButton: TranscriptTapView {
         didSet { if oldValue != self.isHovered { self.redraw() } }
     }
 
+    /// The icon and title are centred in the button, and AppKit can keep the old size's drawing.
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = newSize != self.frame.size
+        super.setFrameSize(newSize)
+        if changed { self.redraw() }
+    }
+
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         for area in self.trackingAreas { self.removeTrackingArea(area) }
