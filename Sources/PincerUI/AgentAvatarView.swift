@@ -252,6 +252,7 @@ private struct ChatAgentAvatarContent: View, Equatable {
 
 /// The selected chat's agent, animated, beside the title on a regular-width iPad. Nothing when
 /// animated avatars are off, or in an empty chat, whose pet is in its greeting.
+// periphery:ignore - used only by the regular-width iPad toolbar (ChatChrome.swift)
 struct ChatHeaderAvatar: View {
     @Environment(GatewayStore.self) private var gateway
     @Environment(\.chatWindowKey) private var windowKey

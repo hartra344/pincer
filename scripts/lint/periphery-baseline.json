@@ -57,13 +57,6 @@
       "reason": "@NSApplicationDelegateAdaptor wrapper; read by SwiftUI runtime"
     },
     {
-      "file": "Sources/PincerUI/AgentAvatarView.swift",
-      "kind": "function.constructor",
-      "name": "init(seed:report:)",
-      "hint": "unused",
-      "reason": "DEBUG probe built by iOS-only CenteredChatHeaderHostedTests"
-    },
-    {
       "file": "Sources/PincerUI/ApprovalHistoryPage.swift",
       "kind": "function.method.instance",
       "name": "callAsFunction()",
