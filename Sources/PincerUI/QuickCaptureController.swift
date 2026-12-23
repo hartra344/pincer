@@ -51,7 +51,7 @@ final class GlobalHotKey {
 }
 
 /// The floating Quick Capture panel: non-activating, so the app you're in stays frontmost.
-final class QuickCapturePanel: NSPanel {
+class QuickCapturePanel: NSPanel {
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: QuickCaptureView.width, height: 160),
                    styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -177,6 +177,7 @@ final class QuickCaptureController: NSObject, NSWindowDelegate {
         app.start()
         // Drives the menu bar item's `now` (#119); only the menu bar views read it.
         MenuBarClock.shared.start()
+        MenuBarController.shared.launch()
         GlobalHotKey.shared.onPress = { [weak self] in self?.toggle() }
         self.applyRegistration()
     }
@@ -306,20 +307,33 @@ final class QuickCaptureController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// Last resort when SwiftUI's `openWindow` was never captured: File › New Window.
-    private static func performNewWindowMenuItem() {
+    /// SwiftUI's `openSettings` only works from a scene, and the menu bar's menus aren't in one.
+    func showSettings() {
+        NSApp.unhide(nil)
+        NSApp.activate()
+        Self.performMenuItem(keyEquivalent: ",")
+    }
+
+    /// Performs the main menu's ⌘-`key` item; false when there's none.
+    @discardableResult
+    private static func performMenuItem(keyEquivalent key: String) -> Bool {
         func find(in menu: NSMenu) -> (NSMenu, Int)? {
             for (index, item) in menu.items.enumerated() {
-                if item.keyEquivalent == "n", item.keyEquivalentModifierMask == [.command], item.isEnabled, item.action != nil {
+                if item.keyEquivalent == key, item.keyEquivalentModifierMask == [.command], item.isEnabled, item.action != nil {
                     return (menu, index)
                 }
                 if let submenu = item.submenu, let found = find(in: submenu) { return found }
             }
             return nil
         }
-        if let menu = NSApp.mainMenu, let (owner, index) = find(in: menu) {
-            owner.performActionForItem(at: index)
-        } else {
+        guard let menu = NSApp.mainMenu, let (owner, index) = find(in: menu) else { return false }
+        owner.performActionForItem(at: index)
+        return true
+    }
+
+    /// Last resort when SwiftUI's `openWindow` was never captured: File › New Window.
+    private static func performNewWindowMenuItem() {
+        if !self.performMenuItem(keyEquivalent: "n") {
             NSApp.sendAction(#selector(NSResponder.newWindowForTab(_:)), to: nil, from: nil)
         }
     }

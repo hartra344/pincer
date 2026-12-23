@@ -50,7 +50,7 @@ func runMenuBarInboxChecks() async {
               && inbox.unread.first?.displayTitle(showingPet: true) == "home-lab · Claw"
               && inbox.unread.first?.displayTitle(showingPet: false) == "🦞 home-lab · Claw",
               "pet rows keep human names; text-only rows keep their original emoji")
-        check(inbox.unreadCount == 4 && inbox.needsYouCount == 2 && inbox.badgeText == "6"
+        check(inbox.unreadCount == 4 && inbox.needsYouCount == 2 && inbox.showsDot
               && inbox.accessibilityLabel == "Pincer, 4 unread, 2 need you", "menu bar counts include deduped chats")
         check(inbox.needsYou.first?.target == Notifier.Target(gatewayId: home.id, sessionKey: "agent:coder:main")
               && inbox.unread.first?.target == Notifier.Target(gatewayId: home.id, sessionKey: "agent:main:discord:channel:1"),
@@ -71,15 +71,22 @@ func runMenuBarInboxChecks() async {
               && MenuBarInbox.statusText(state: .connected, healthLevel: .restarting).text == "Restarting…"
               && MenuBarInbox.statusText(state: .awaitingPairing(requestId: nil, deviceId: "d"), healthLevel: .down).symbol == "hourglass",
               "gateway status wording")
+        let mini = MiniChat.entries([offline, home], now: now)
+        check(mini.first?.target == Notifier.Target(gatewayId: home.id, sessionKey: "agent:main:discord:channel:1")
+              && !mini.contains { $0.target.sessionKey.contains("subagent") || $0.title == "Old" },
+              "the mini chat opens the most recent chat on a connected gateway (\(mini.map(\.label)))")
+        check(mini.filter { $0.target.gatewayId == home.id && $0.needsYou }.map(\.title) == ["Asked", "Main"]
+              && mini.filter { $0.target.gatewayId == offline.id }.allSatisfy { !$0.wantsAttention },
+              "the switcher marks chats that need you, only on connected gateways")
         let (defaults, suite) = scratchDefaults()
         let settings = MenuBarSettings(defaults: defaults)
         check(!settings.isEnabled, "the menu bar item starts off")
         settings.isEnabled = true
         check(MenuBarSettings(defaults: defaults).isEnabled, "turning it on is saved")
-        var badge = MenuBarInbox()
-        badge.unreadCount = 100
-        check(badge.badgeText == "99+" && MenuBarInbox.truncated(String(repeating: "x", count: 41)) == String(repeating: "x", count: 39) + "…"
-              && MenuBarSettings.enabledKey == "pincer.menuBar.enabled", "badge caps at 99+, text cut at 40")
+        var waiting = MenuBarInbox()
+        waiting.needsYouCount = 1
+        check(!MenuBarInbox().showsDot && waiting.showsDot && MenuBarInbox.truncated(String(repeating: "x", count: 41)) == String(repeating: "x", count: 39) + "…"
+              && MenuBarSettings.enabledKey == "pincer.menuBar.enabled", "the dot shows only when something waits, text cut at 40")
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 }
@@ -115,10 +122,10 @@ func runMenuBarDemo() async {
     check(Set(inbox.unread.map(\.target.sessionKey)) == [homeLab, papers] && inbox.unreadCount == 3
           && inbox.unread.map(\.title) == ["🦞 home-lab · Claw", "🔭 Paper digest · Scout"],
           "unread lists home-lab and Paper digest (\(inbox.unread.map(\.title)), \(inbox.unreadCount) unread)")
-    // Forge's "Fix retry backoff" opens mid-run, and so does the Sessions page's seeded run (#38); running chats don't add to the badge.
+    // Forge's "Fix retry backoff" opens mid-run, and so does the Sessions page's seeded run (#38); running chats alone don't show the dot.
     let seededRun = "agent:coder:dashboard:refactor"
-    check(Set(inbox.running.map(\.target.sessionKey)) == ["agent:coder:dashboard:retry-fix", seededRun] && !inbox.isCaughtUp && inbox.badgeText == "4",
-          "only the seeded runs are running; the icon shows 4 (\(inbox.running.map(\.title)), \(inbox.badgeText ?? "none"))")
+    check(Set(inbox.running.map(\.target.sessionKey)) == ["agent:coder:dashboard:retry-fix", seededRun] && !inbox.isCaughtUp && inbox.showsDot,
+          "only the seeded runs are running; the icon has its dot (\(inbox.running.map(\.title)))")
     check(seeded?.agentId == "coder" && seeded?.pose == .awaitingApproval
           && inbox.running.allSatisfy { $0.pose == .thinking },
           "menu bar pets: actual approval and running rows provide their still poses")
@@ -127,8 +134,8 @@ func runMenuBarDemo() async {
           "menu bar pets: actual unread rows retain their agent identities and idle poses")
     // #9: the menu takes `now` from a tick, not body. Past its 30 minutes the seeded approval drops out.
     let expired = MenuBarInbox(app: app, now: Date().addingTimeInterval(31 * 60))
-    check(expired.needsYou.isEmpty && expired.needsYouCount == 0 && expired.badgeText == "3" && !expired.accessibilityLabel.contains("need"),
-          "31 minutes on, the expired seeded approval leaves Needs You and the badge (\(expired.badgeText ?? "none"))")
+    check(expired.needsYou.isEmpty && expired.needsYouCount == 0 && expired.unreadCount == 3 && expired.showsDot && !expired.accessibilityLabel.contains("need"),
+          "31 minutes on, the expired seeded approval leaves Needs You, and the dot stays for unread chats (\(expired.accessibilityLabel))")
     check(MenuBarInbox(app: app).needsYouCount == 1, "…and is still listed now")
     // The demo's Telegram account is unhealthy until a restart, so its health reads degraded once loaded.
     let degraded = await waitFor("demo health", timeout: 5) { MenuBarInbox(app: app).gateways.first?.text == "Degraded" }
@@ -149,7 +156,11 @@ func runMenuBarDemo() async {
               "a gateway row selects the gateway and keeps its chat")
     }
 
-    await gateway.markRead(papers)
+    let mini = MiniChat.entries(app: app, now: Date())
+    check(mini.contains { $0.target.sessionKey == coderKey && $0.needsYou } && mini.contains { $0.target.sessionKey == homeLab && $0.isUnread },
+          "the mini chat's switcher marks the demo's unread and waiting chats (\(mini.filter(\.wantsAttention).map(\.label)))")
+    let papersRef = ChatWindowRef(gatewayId: gateway.id, sessionKey: papers)
+    app.setMiniChat(papersRef)
     // Opening Forge's Main above marks it read asynchronously too, so wait for both to land.
     let markedRead = await waitFor("mark read") {
         let now = MenuBarInbox(app: app)
@@ -157,6 +168,11 @@ func runMenuBarDemo() async {
     }
     inbox = MenuBarInbox(app: app)
     check(markedRead && inbox.unreadCount == 1 && inbox.unread.map(\.target.sessionKey) == [homeLab], "a chat marked read leaves Unread (\(inbox.unreadCount) unread)")
+
+    check(app.notifier.panelTarget == Notifier.Target(gatewayId: gateway.id, sessionKey: papers) && gateway.openWindowKeys.contains(papers),
+          "a chat open in the mini chat is being read, so it isn't notified")
+    app.setMiniChat(nil)
+    check(app.notifier.panelTarget == nil && !gateway.openWindowKeys.contains(papers), "closing the mini chat lets it go")
 
     let tripKey = "agent:main:dashboard:trip"
     let trip = gateway.chat(for: tripKey)
@@ -205,7 +221,7 @@ func runMenuBarDemo() async {
         await gateway.chat(for: "agent:coder:dashboard:retry-fix").abort()
         await gateway.chat(for: seededRun).abort()
         let caughtUp = await waitFor("caught up") { MenuBarInbox(app: app).isCaughtUp }
-        check(caughtUp && MenuBarInbox(app: app).badgeText == nil, "with nothing left the menu is all caught up")
+        check(caughtUp && !MenuBarInbox(app: app).showsDot, "with nothing left the menu is all caught up and the dot goes away")
     } else {
         check(false, "the seeded approval is still there to resolve")
     }
@@ -257,8 +273,8 @@ func checkMenuBarDemoDismissals(_ app: AppModel, _ gateway: GatewayStore, defaul
     let tripwire = ObservationTripwire.track { built = MenuBarInbox(app: app) }
     for _ in 0..<20 { _ = MenuBarInbox(app: app) }
     check(!tripwire.fired, "building the menu with a dismissal stored changes nothing the menu reads")
-    check(built.gateways.first?.text == "Connected" && built.badgeText == "4",
-          "a dismissed issue leaves the demo Connected in the menu (\(built.gateways.map(\.title)), \(built.badgeText ?? "none"))")
+    check(built.gateways.first?.text == "Connected" && built.unreadCount == 3 && built.needsYouCount == 1,
+          "a dismissed issue leaves the demo Connected in the menu (\(built.gateways.map(\.title)), \(built.accessibilityLabel))")
     check(gateway.healthDismissals == dismissed && health.dismissals == dismissed
           && defaults.dictionary(forKey: "pincer.healthDismissals.\(gateway.id.uuidString)") as? [String: String] == stored,
           "building the menu leaves the dismissals alone (\(gateway.healthDismissals))")

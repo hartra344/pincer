@@ -3,50 +3,11 @@ import AppKit
 import PincerKit
 import SwiftUI
 
-/// The optional menu bar item: Quick Capture, the inbox, each Gateway's status, Settings and Quit.
-/// Turned on in Settings → General; ⌘-dragging it out of the menu bar turns the setting off.
-struct PincerMenuBar: Scene {
-    let app: AppModel
-    @AppStorage(MenuBarSettings.enabledKey) private var enabled = false
-
-    var body: some Scene {
-        // Not `self.$enabled`: the extra writes the binding back on every update, and an
-        // unconditional @AppStorage write re-triggers that update forever (#119).
-        MenuBarExtra(isInserted: Binding(get: { self.enabled }, set: { MenuBarSettings().setEnabled($0) })) {
-            MenuBarContent(app: self.app)
-        } label: {
-            MenuBarLabel(app: self.app)
-        }
-        .menuBarExtraStyle(.menu)
-    }
-}
-
-/// The template icon, with the unread plus needs-you count beside it.
-struct MenuBarLabel: View {
-    let app: AppModel
-    var clock = MenuBarClock.shared
-
-    private static let hasAlertSymbol = NSImage(systemSymbolName: MenuBarInbox.alertSymbol, accessibilityDescription: nil) != nil
-
-    var body: some View {
-        let inbox = MenuBarInbox(app: self.app, now: self.clock.now)
-        HStack(spacing: 3) {
-            Image(systemName: inbox.needsYouCount > 0 && Self.hasAlertSymbol ? MenuBarInbox.alertSymbol : MenuBarInbox.symbol)
-            if let badge = inbox.badgeText {
-                Text(badge).monospacedDigit()
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(inbox.accessibilityLabel)
-    }
-}
-
-/// The menu. Everything it lists comes from `MenuBarInbox`; rows only open things.
+/// The menu bar item's menu, shown by right-clicking the icon and from the mini chat's menu button.
+/// Everything it lists comes from `MenuBarInbox`; rows only open things.
 struct MenuBarContent: View {
     let app: AppModel
     var clock = MenuBarClock.shared
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(AvatarSettings.animatedKey) private var petsOn = true
 
@@ -90,8 +51,7 @@ struct MenuBarContent: View {
         }
         Divider()
         Button(L("Settings…")) {
-            NSApp.activate()
-            self.openSettings()
+            QuickCaptureController.shared.showSettings()
         }
         .keyboardShortcut(",", modifiers: .command)
         Button(L("Quit Pincer")) { NSApp.terminate(nil) }
@@ -150,9 +110,7 @@ struct MenuBarContent: View {
     }
 
     private func showMainWindow() {
-        let controller = QuickCaptureController.shared
-        if controller.openWindow == nil { controller.openWindow = self.openWindow }
-        controller.showMainWindow()
+        QuickCaptureController.shared.showMainWindow()
     }
 }
 
