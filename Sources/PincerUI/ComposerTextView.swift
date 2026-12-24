@@ -498,10 +498,12 @@ extension PlatformComposerTextView: NSViewRepresentable {
             self.styler = styler
             textView.styler = styler
             self.textView = textView
+            // Not `queue: .main`: that makes every defaults write on another thread wait for main.
             self.observers.add(NotificationCenter.default.addObserver(
-                forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+                forName: UserDefaults.didChangeNotification, object: nil, queue: nil
             ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.syncStylingSetting() }
+                let changed: @Sendable () -> Void = { MainActor.assumeIsolated { self?.syncStylingSetting() } }
+                if Thread.isMainThread { changed() } else { DispatchQueue.main.async(execute: changed) }
             })
         }
 
