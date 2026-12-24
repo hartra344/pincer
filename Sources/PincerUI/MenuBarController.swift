@@ -13,7 +13,9 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     static let shared = MenuBarController()
 
     let settings: MenuBarSettings
+    private let center: NotificationCenter
     private let makeStatusItem: () -> NSStatusItem
+    private var defaultsObserver: (any NSObjectProtocol)?
     private var app: AppModel?
     private var launched = false
     private(set) var statusItem: NSStatusItem?
@@ -33,12 +35,18 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var closedByFocus: TimeInterval = 0
 
     init(settings: MenuBarSettings = MenuBarSettings(),
+         center: NotificationCenter = .default,
          makeStatusItem: @escaping () -> NSStatusItem = {
              NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
          }) {
         self.settings = settings
+        self.center = center
         self.makeStatusItem = makeStatusItem
         super.init()
+    }
+
+    isolated deinit {
+        if let defaultsObserver { self.center.removeObserver(defaultsObserver) }
     }
 
     func install(app: AppModel) {
@@ -51,9 +59,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     func launch() {
         guard !self.launched, self.app != nil else { return }
         self.launched = true
-        NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.applySetting() }
+        // Not `queue: .main`: that makes every defaults write on another thread wait for main.
+        self.defaultsObserver = self.center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { [weak self] _ in
+            let changed: @Sendable () -> Void = { MainActor.assumeIsolated { self?.applySetting() } }
+            if Thread.isMainThread { changed() } else { DispatchQueue.main.async(execute: changed) }
         }
         self.applySetting()
     }
